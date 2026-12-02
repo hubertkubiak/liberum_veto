@@ -584,13 +584,16 @@ function settle(s: GameState) {
   }
 }
 
+/** Card played automatically when none is chosen, e.g. after a veto. */
+export function bestBenefit(hand: BenefitCard[]): BenefitCard | undefined {
+  return hand.reduce<BenefitCard | undefined>((best, c) => (!best || benefitValue(c) > benefitValue(best) ? c : best), undefined);
+}
+
 function playCard(s: GameState, h: HouseId, cardId: string | null) {
   const m = mag(s, h);
   if (!m.hand.length) return;
   let idx = m.hand.findIndex((c) => c.id === cardId);
-  if (idx < 0) {
-    idx = m.hand.reduce((best, c, i) => (benefitValue(c) > benefitValue(m.hand[best]) ? i : best), 0);
-  }
+  if (idx < 0) idx = m.hand.indexOf(bestBenefit(m.hand)!);
   m.played.push(m.hand.splice(idx, 1)[0]);
 }
 

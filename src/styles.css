@@ -640,4 +640,3 @@ h1, h2, h3 { font-family: var(--serif); margin: 0; }
 .balance-col.is-on { border-color: var(--gold); background: #fdf0c8; }
 .balance-col.king { background: rgba(179,25,46,0.08); }
 .balance-col small { color: var(--ink-soft); }
-.balance-veto { grid-column: 1 / -1; font-size: 13px; font-weight: 700; color: var(--red-2); }

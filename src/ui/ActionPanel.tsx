@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Coat } from '../art/heraldry';
 import { BannerIcon, DucatIcon, VetoIcon } from '../art/icons';
 import { CHECK_VALUES, HOUSES } from '../engine/data';
-import { roleName } from '../engine/game';
+import { bestBenefit, roleName } from '../engine/game';
 import {
   activeHouses,
   attackChance,
@@ -325,6 +325,7 @@ function VoteDecisionView({ s, h, act }: { s: GameState; h: HouseId; act: (d: De
   const offer = s.offers[h]!;
   const cost = vetoCost(s, h);
   const canVeto = !vetoBanned(s) && m.ducats >= cost;
+  const vetoing = veto && canVeto;
   const peeked = s.peeks.czartoryski;
 
   return (
@@ -357,13 +358,15 @@ function VoteDecisionView({ s, h, act }: { s: GameState; h: HouseId; act: (d: De
               <b>{s.offers[peeked]!.check}</b>
             </div>
           )}
-          <div className={`verdict ${accept ? 'accept' : 'reject'}`}>
-            {accept
+          <div className={`verdict ${accept && !vetoing ? 'accept' : 'reject'}`}>
+            {vetoing
+              ? 'WETO → zrywasz sejm: ustawy przepadają, oferty wracają do króla, a każdy magnat zagrywa kartę korzyści.'
+              : accept
               ? 'Ani razu przeciw → PRZYJMUJESZ ofertę: nadanie jawnie przed sobą, dukaty z czeku, odrzucasz 1 kartę korzyści.'
               : 'Choć raz przeciw → ODRZUCASZ ofertę: zagrywasz 1 kartę korzyści; jeśli ustawa upadnie — premia za blokadę.'}
           </div>
-          <VoteBalance s={s} h={h} cardId={card} veto={veto && canVeto} accept={accept} />
-          {m.hand.length > 0 && (
+          {vetoing ? <VetoBalance s={s} h={h} /> : <VoteBalance s={s} h={h} cardId={card} accept={accept} />}
+          {!vetoing && m.hand.length > 0 && (
             <div className="card-pick">
               <span>{accept ? 'Karta do odrzucenia:' : 'Karta do zagrania:'}</span>
               <div className="choice-cards">
@@ -382,31 +385,66 @@ function VoteDecisionView({ s, h, act }: { s: GameState; h: HouseId; act: (d: De
           </label>
         </div>
       </div>
-      <button className="btn btn-primary" onClick={() => act({ kind: 'vote', vote: { votes, veto: veto && canVeto, cardId: card } })}>
+      <button className="btn btn-primary" onClick={() => act({ kind: 'vote', vote: { votes, veto: vetoing, cardId: card } })}>
         Połóż zakryte głosy
       </button>
     </div>
   );
 }
 
+/** Outcome of breaking the sejm: offers and laws are void, the best card is played automatically. */
+function VetoBalance({ s, h }: { s: GameState; h: HouseId }) {
+  const m = mag(s, h);
+  const cost = vetoCost(s, h);
+  const card = bestBenefit(m.hand);
+  const bonus = s.agenda.some((l) => l.resistance >= 12) ? 1 : 0;
+  const after = magnateScore({
+    ...m,
+    played: card ? [...m.played, card] : m.played,
+    ducats: m.ducats - cost,
+    esteemTokens: m.esteemTokens + bonus,
+  }).total;
+  return (
+    <div className="balance">
+      <div className="balance-col is-on">
+        <b>Po wecie</b>
+        <span>
+          Twoja Estyma: {magnateScore(m).total} → <b>{after}</b>
+        </span>
+        <small>
+          −{cost} d, −{Math.min(3, m.deputies)} posłów
+          {bonus > 0 && ', +1 E za ustawę z oporem ≥ 12'}
+          {card && `, automatycznie zagrywasz: ${card.name}`}
+        </small>
+      </div>
+      <div className="balance-col king">
+        <b>Król</b>
+        <span>
+          tor bez zmian: <b>{s.king.track}</b>
+        </span>
+        <small>ale bierze z puli {Math.min(s.agenda.length, s.pool + Math.min(3, m.deputies))} posłów za zerwane ustawy</small>
+      </div>
+    </div>
+  );
+}
+
 /** Concrete comparison of accepting vs rejecting the king's offer. */
-function VoteBalance({ s, h, cardId, veto, accept }: { s: GameState; h: HouseId; cardId: string | null; veto: boolean; accept: boolean }) {
+function VoteBalance({ s, h, cardId, accept }: { s: GameState; h: HouseId; cardId: string | null; accept: boolean }) {
   const m = mag(s, h);
   const offer = s.offers[h]!;
   const now = magnateScore(m).total;
-  const vetoCostNow = veto ? vetoCost(s, h) : 0;
   const g = offer.grant;
   const ifAccept = magnateScore({
     ...m,
     grants: g ? [...m.grants, g] : m.grants,
-    ducats: m.ducats + offer.check + (g?.ducats ?? 0) - vetoCostNow,
+    ducats: m.ducats + offer.check + (g?.ducats ?? 0),
   }).total;
   const card = m.hand.find((c) => c.id === cardId);
-  const ifReject = magnateScore({ ...m, played: card ? [...m.played, card] : m.played, ducats: m.ducats - vetoCostNow }).total;
+  const ifReject = magnateScore({ ...m, played: card ? [...m.played, card] : m.played }).total;
   const kingGain = s.agenda.reduce((a, l) => a + l.track, 0) + 1;
   return (
     <div className="balance">
-      <div className={`balance-col ${accept && !veto ? 'is-on' : ''}`}>
+      <div className={`balance-col ${accept ? 'is-on' : ''}`}>
         <b>Przyjmujesz (ZA + ZA)</b>
         <span>
           Twoja Estyma: {now} → <b>{ifAccept}</b>
@@ -416,11 +454,11 @@ function VoteBalance({ s, h, cardId, veto, accept }: { s: GameState; h: HouseId;
           {offer.check} d (4 d = 1 E)
         </small>
       </div>
-      <div className={`balance-col ${!accept && !veto ? 'is-on' : ''}`}>
+      <div className={`balance-col ${!accept ? 'is-on' : ''}`}>
         <b>Odrzucasz (choć raz PRZECIW)</b>
         <span>
           Twoja Estyma: {now} → <b>{ifReject}</b>
-          {!veto && ' (+1, jeśli zablokujesz ustawę)'}
+          {' (+1, jeśli zablokujesz ustawę)'}
         </span>
         <small>{card ? `zagrywasz: ${card.name}` : 'brak karty do zagrania'}</small>
       </div>
@@ -431,7 +469,6 @@ function VoteBalance({ s, h, cardId, veto, accept }: { s: GameState; h: HouseId;
         </span>
         <small>jeśli obie ustawy przejdą (+{kingGain - 1}) i sejm nie zostanie zerwany (+1)</small>
       </div>
-      {veto && <div className="balance-veto">Weto: tracisz {vetoCostNow} d i 3 posłów, ale król nie dostanie ani pola toru z tego sejmu.</div>}
     </div>
   );
 }
