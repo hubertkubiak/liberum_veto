@@ -5,7 +5,7 @@ export const TIP = {
   deputies:
     'Posłowie — głosy w sejmie. Wszyscy posłowie rodu głosują razem: ZA albo PRZECIW. W starciu 5 posłów = 1 siły (rokoszanie: 3 = 1).',
   banners:
-    'Chorągwie jawne — wojsko. Liczą się tylko w starciu (rokosz / zamach): 1 chorągiew = 1 siły. Nie dają punktów, a na koniec epoki trzeba płacić żołd (1 d za każde 2). Odstraszają króla od zamachu.',
+    'Chorągwie jawne — wojsko. Liczą się tylko w starciu (rokosz / zamach): 1 chorągiew = 1 siły. Nie dają punktów, a po sejmach 2 i 4 trzeba płacić żołd (1 d za każde 2). Odstraszają króla od zamachu.',
   hiddenBanners:
     'Chorągwie ukryte — wojsko z zagranych kart korzyści (zakryte przed innymi). Liczą się w starciu tylko wtedy, gdy zaangażujesz kartę. Zapis „3+2” oznacza 3 chorągwie zawsze i 2 tylko wtedy, gdy się bronisz (przed zamachem albo po stronie króla w rokoszu). Uwaga: zaangażowane karty przepadają po starciu razem z ich Estymą.',
   ducats:
@@ -21,7 +21,7 @@ export const TIP = {
   kingDeputies:
     'Stronnictwo dworskie — posłowie króla zawsze głosują ZA. Rośnie, gdy ustawy upadają, sejm zostaje zerwany albo magnat dostaje premię za blokadę. Progi 22 / 28 / 34 dają po 3 chorągwie.',
   kingBanners:
-    'Chorągwie królewskie — siła w zamachu i w obronie przed rokoszem. Duże wojsko odstrasza buntowników. Żołd na koniec epoki: 1 d za każde 3.',
+    'Chorągwie królewskie — siła w zamachu i w obronie przed rokoszem. Duże wojsko odstrasza buntowników. Żołd po sejmach 2 i 4: 1 d za każde 3.',
   kingDucats:
     'Skarb — 4 d dochodu co sejm. Wypłacasz z niego czeki magnatom, którzy poprą obie ustawy. Czek bez pokrycia = tracisz cały zysk toru z tego sejmu i jeszcze 3 pola.',
   kingGrants:
@@ -50,7 +50,7 @@ export const TIPS: Record<RoleKind, Partial<Record<Phase, string>>> = {
     negotiation:
       'Obietnice nie wiążą. Możesz grozić tym, którzy planują weto, albo sugerować hojność, by skłonić niezdecydowanych do głosowania ZA.',
     muster:
-      'Chorągwie nie dają punktów, ale chronią przed rokoszem (od 3. sejmu) i są potrzebne do zamachu. Zostaw w skarbie dość dukatów na czeki w kolejnym sejmie i na żołd (1 d za 3 chorągwie) na koniec epoki.',
+      'Chorągwie nie dają punktów, ale chronią przed rokoszem (od 3. sejmu) i są potrzebne do zamachu. Zostaw w skarbie dość dukatów na czeki w kolejnym sejmie i na żołd po sejmach 2 i 4 (1 d za 3 chorągwie).',
     conflictDeclare:
       'Zamach to rzut na wszystko: wygrana kończy grę Twoim zwycięstwem, przegrana — ostatnim miejscem. Ryzykuj, gdy masz wyraźną przewagę siły albo gdy na torze przegrywasz i nie masz już czasu.',
     conflictCommit:
@@ -65,7 +65,7 @@ export const TIPS: Record<RoleKind, Partial<Record<Phase, string>>> = {
     voting:
       'Kluczowe pytanie: kto jest Twoim głównym rywalem? Jeśli król zbliża się na torze do Twojej Estymy — blokuj (głos PRZECIW, a jeśli ustawa upadnie: +1 Estymy). Jeśli wyprzedzają Cię inni magnaci — oferta króla może Cię wynieść nad nich. Weto zrywa cały sejm: król nie dostaje toru, ale kosztuje Cię dukaty i 3 posłów.',
     muster:
-      'Zbrojenie ma sens, jeśli planujesz rokosz albo boisz się zamachu króla. Inaczej dukaty lepiej zachować — na koniec dają fundacje (4 d = 1 Estymy), a wojsko zjada żołd.',
+      'Zbrojenie ma sens, jeśli planujesz rokosz albo boisz się zamachu króla. Inaczej dukaty lepiej zachować — na koniec dają fundacje (4 d = 1 Estymy), a za wojsko płacisz żołd po sejmach 2 i 4.',
     conflictDeclare:
       'Rokosz (raz na grę): wygrana = wygrywasz grę, jeśli masz największą siłę wśród rokoszan; przegrana = odpadasz. Twoi posłowie liczą się mocniej (3 = 1). Pozostali magnaci mogą się przyłączyć — albo bronić króla.',
     rokoszSides:

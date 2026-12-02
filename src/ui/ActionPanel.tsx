@@ -441,11 +441,17 @@ function MusterDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
   const max = maxMuster(s, h, ducats);
   const [n, setN] = useState(0);
   const cost = musterCost(s, h, n);
+  const banners = h === 'king' ? s.king.banners : mag(s, h).banners;
+  const upkeepPer = h === 'king' ? kingUpkeepPer(s) : 2;
+  // Upkeep is paid after sejms 2 and 4 only; the game ends right after sejm 6.
+  const upkeepAhead = s.era < 3;
   return (
     <div className="decide">
       <p className="help">
-        Kup jawne chorągwie z banku. Masz {ducats} d. Pamiętaj o żołdzie na koniec epoki
-        {h === 'king' ? ' (1 d za każde 3 chorągwie)' : ' (1 d za każde 2 chorągwie)'}.
+        Kup jawne chorągwie z banku. Masz {ducats} d.{' '}
+        {upkeepAhead
+          ? `Pamiętaj o żołdzie po sejmie ${s.era * 2} (1 d za każde ${upkeepPer} chorągwie).`
+          : 'To ostatnia epoka — żołdu już nie będzie.'}
       </p>
       <div className="stepper">
         <button className="btn" onClick={() => setN(Math.max(0, n - 1))} disabled={n === 0}>
@@ -470,7 +476,12 @@ function MusterDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
             · Twoja Estyma: {magnateScore(mag(s, h)).total} → <b>{magnateScore({ ...mag(s, h), ducats: ducats - cost }).total}</b> (fundacje 4 d = 1)
           </>
         )}
-        {' '}· żołd po epoce za całe wojsko: <b>{Math.ceil(((h === 'king' ? s.king.banners : mag(s, h).banners) + n) / (h === 'king' ? kingUpkeepPer(s) : 2))} d</b>
+        {upkeepAhead && (
+          <>
+            {' '}
+            · żołd po epoce za całe wojsko: <b>{Math.ceil((banners + n) / upkeepPer)} d</b>
+          </>
+        )}
       </p>
       <button className="btn btn-primary" onClick={() => act({ kind: 'muster', buy: n })}>
         {n ? `Zaciągnij ${n}` : 'Nie zbroję się'}
