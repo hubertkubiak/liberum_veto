@@ -7,7 +7,7 @@ export const TIP = {
   banners:
     'Chorągwie jawne — wojsko. Liczą się tylko w starciu (rokosz / zamach): 1 chorągiew = 1 siły. Nie dają punktów, a na koniec epoki trzeba płacić żołd (1 d za każde 2). Odstraszają króla od zamachu.',
   hiddenBanners:
-    'Chorągwie ukryte — wojsko z zagranych kart korzyści (zakryte przed innymi). Liczą się w starciu tylko wtedy, gdy zaangażujesz kartę. Zapis „3+2” oznacza 3 chorągwie zawsze i 2 tylko w obronie króla. Uwaga: zaangażowane karty przepadają po starciu razem z ich Estymą.',
+    'Chorągwie ukryte — wojsko z zagranych kart korzyści (zakryte przed innymi). Liczą się w starciu tylko wtedy, gdy zaangażujesz kartę. Zapis „3+2” oznacza 3 chorągwie zawsze i 2 tylko wtedy, gdy się bronisz (przed zamachem albo po stronie króla w rokoszu). Uwaga: zaangażowane karty przepadają po starciu razem z ich Estymą.',
   ducats:
     'Dukaty — ukryte za zasłonką. Płacisz nimi za weto, zaciąg i żołd. Niewydane na koniec gry stają się fundacjami: 4 d = 1 Estymy.',
   esteem:

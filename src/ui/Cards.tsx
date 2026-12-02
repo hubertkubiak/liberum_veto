@@ -169,7 +169,7 @@ export function BenefitCardView({ card, ...c }: Common & { card: BenefitCard }) 
       <CardArt art={card.art} className="card-art" />
       <div className="card-chips">
         {card.banners > 0 && (
-          <Chip tip={`Ukryte chorągwie — siła w starciu, jeśli zaangażujesz tę kartę${card.defenseOnly ? ' (tylko w obronie króla)' : ''}.`}>
+          <Chip tip={`Ukryte chorągwie — siła w starciu, jeśli zaangażujesz tę kartę${card.defenseOnly ? ' (tylko gdy się bronisz: przed zamachem albo po stronie króla w rokoszu)' : ''}.`}>
             <BannerIcon size={13} color="#4b3a8c" /> {card.banners}
             {card.defenseOnly ? ' w obronie' : ''}
           </Chip>
