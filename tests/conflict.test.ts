@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { standings } from '../src/engine/game';
 import { poolStrength, strength } from '../src/engine/rules';
 import type { Commitment, GameState, HouseId, Phase, Role } from '../src/engine/types';
-import { benefit, grant, holdSejm, law, newGame, step, totalDeputies, type Moves } from './helpers';
+import { all, benefit, grant, holdSejm, law, newGame, step, totalDeputies, type Moves } from './helpers';
 
 const commit = (banners = 0, cardIds: string[] = [], ducats = 0): Commitment => ({ banners, cardIds, ducats });
 
 /** Game right before declarations in the given sejm, with equal empty-handed magnates. */
-function ready(phase: Phase = 'rokoszDeclare', sejm = 3): GameState {
+function ready(phase: Phase = 'rokoszDeclare', sejm = 4): GameState {
   const s = newGame();
   s.sejm = sejm;
   s.era = 2;
@@ -33,26 +33,40 @@ function commitMoves(g: GameState, commits: Partial<Record<Role, Commitment>>): 
 }
 
 describe('order of declarations', () => {
-  it('comes after settlement and before mustering, from sejm 3 on', () => {
+  it('comes after settlement and before mustering: a rokosz in sejms 4 and 5, a zamach from sejm 3 on', () => {
     const at = (sejm: number) => {
       const s = newGame();
       s.sejm = sejm;
       return step(holdSejm(s, { laws: ['II.2', 'II.3'] })).phase;
     };
-    expect([1, 2, 3, 5, 6].map(at)).toEqual(['muster', 'muster', 'rokoszDeclare', 'rokoszDeclare', 'zamachDeclare']);
+    expect([1, 2, 3, 4, 5, 6].map(at)).toEqual(['muster', 'muster', 'zamachDeclare', 'rokoszDeclare', 'rokoszDeclare', 'zamachDeclare']);
   });
 
-  it('gives precedence to the rebel closest to the king and allows a zamach after a lost rokosz', () => {
+  it('makes everybody who declares a co-initiator and allows a zamach after a lost rokosz', () => {
     const s = ready();
-    s.king.banners = 60;
-    let g = rokosz(s, ['lubomirski', 'potocki'], [], [], { king: commit(60) });
-    expect(g.conflict!.initiator).toBe('potocki');
+    s.king.banners = 80;
+    let g = step(s, Object.fromEntries(s.houses.map((h) => [h, { kind: 'declare', declare: h === 'potocki' || h === 'lubomirski' }])));
+    expect(g.conflict!.initiators).toEqual(['potocki', 'lubomirski']);
+    expect(g.phase).toBe('rokoszSides');
+    expect(g.waitingFor).toEqual(['radziwill', 'czartoryski']);
+    g = step(step(g, all(g, { kind: 'side', side: 'neutral' })), { king: { kind: 'commit', commit: commit(40) } });
     expect(g.phase).toBe('conflictResult');
-    g = step(g);
-    expect(g.phase).toBe('zamachDeclare');
-    g = step(g, { king: { kind: 'declare', declare: true } });
+    expect(g.houses.filter((h) => g.magnates[h]!.eliminated)).toEqual(['potocki', 'lubomirski']);
+    g = step(step(g), { king: { kind: 'declare', declare: true } });
     expect(g.conflict!.type).toBe('zamach');
-    expect(g.conflict!.defenders).not.toContain('potocki');
+    expect(g.conflict!.defenders).toEqual(['radziwill', 'czartoryski']);
+  });
+
+  it('skips the choice of sides when everybody declares, and a defeat leaves the king alone', () => {
+    const s = ready();
+    s.king.banners = 80;
+    let g = step(s, all(s, { kind: 'declare', declare: true }));
+    expect(g.phase).toBe('conflictCommit');
+    g = step(step(g, commitMoves(g, { king: commit(80) })));
+    expect(g.phase).toBe('gameOver');
+    expect(g.result).toMatchObject({ winner: 'king', reason: 'noRivals' });
+    expect(g.result!.standings.map((x) => x.place)).toEqual([1, 2, 2, 2, 2]);
+    expect(totalDeputies(g)).toBe(100);
   });
 });
 
@@ -108,7 +122,7 @@ describe('lost rokosz', () => {
     });
   };
 
-  it('eliminates only the initiator', () => {
+  it('eliminates the initiator and keeps those who joined', () => {
     const g = lost();
     expect(g.conflict!.attackerWon).toBe(false);
     expect(g.magnates.radziwill).toMatchObject({ eliminated: true, deputies: 0, ducats: 0 });
@@ -119,22 +133,77 @@ describe('lost rokosz', () => {
 
   it('charges those who joined and returns the defender his cards', () => {
     const g = lost();
-    expect(g.magnates.potocki).toMatchObject({ hand: [], played: [], ducats: 2, banners: 1, esteemTokens: -2 - 2 });
+    expect(g.magnates.potocki).toMatchObject({ hand: [{ code: 'O1' }], played: [], ducats: 2, banners: 1, esteemTokens: -2 });
     expect(g.magnates.lubomirski!.esteemTokens).toBe(-1);
     expect(g.magnates.lubomirski!.played).toMatchObject([{ code: 'M1', reserve: 0 }]);
   });
 });
 
+describe('commitment in a rokosz', () => {
+  it('sends all visible banners of those who joined and keeps foreign cards in hand for initiators only', () => {
+    const s = ready();
+    for (const h of ['radziwill', 'potocki'] as const) Object.assign(s.magnates[h]!, { banners: 6, hand: [benefit('O1')] });
+    const g = rokosz(s, ['radziwill'], ['potocki'], [], { radziwill: commit(2, ['b-O1-0']), potocki: commit(0, ['b-O1-0']) });
+    expect(g.conflict!.commits.radziwill).toEqual(commit(2, ['b-O1-0']));
+    expect(g.conflict!.commits.potocki).toEqual(commit(6));
+  });
+});
+
 describe('won rokosz', () => {
-  it('ranks rebels by strength with +3 for the initiator, then loyal magnates, then the king', () => {
+  /** Radziwiłł leads with 10 + 5 for deputies = 15 strength and a pool worth 4; Potocki joins. */
+  const won = (joinerBanners: number, setUp: (s: GameState) => void = () => {}, defending: HouseId[] = []) => {
     const s = ready();
     s.king.banners = 0;
-    s.pool = 60;
-    s.magnates.potocki!.banners = 20;
-    s.magnates.lubomirski!.banners = 23;
-    const g = rokosz(s, ['potocki'], ['lubomirski'], [], { potocki: commit(20), lubomirski: commit(23) });
-    expect(g.result!.reason).toBe('rokoszWon');
-    expect(g.result!.standings.map((x) => x.role)).toEqual(['potocki', 'lubomirski', 'radziwill', 'czartoryski', 'king']);
+    s.pool = 12;
+    s.king.deputies += 13;
+    for (const h of s.houses) Object.assign(s.magnates[h]!, { ducats: 0, banners: 0 });
+    s.magnates.radziwill!.banners = 10;
+    s.magnates.potocki!.banners = joinerBanners;
+    setUp(s);
+    return rokosz(s, ['radziwill'], ['potocki'], defending, { radziwill: commit(10) });
+  };
+
+  it('counts the pool for the initiator when the rebels compare their strength', () => {
+    const initiator = won(13);
+    expect(initiator.conflict!.strengths).toMatchObject({ radziwill: 15, potocki: 18 });
+    expect(initiator.conflict!.poolStrength).toBe(4);
+    expect(initiator.result).toMatchObject({ reason: 'rokoszWon', winners: ['radziwill'] });
+    expect(won(15).result!.winners).toEqual(['potocki']);
+  });
+
+  it('settles a tie by Esteem and shares first place when that is equal too', () => {
+    expect(won(14, (s) => (s.magnates.potocki!.esteemTokens = 1)).result!.winners).toEqual(['potocki']);
+    const shared = won(14).result!;
+    expect(shared.winners).toEqual(['radziwill', 'potocki']);
+    expect(shared.standings.map((x) => x.place)).toEqual([1, 1, 3, 3, 5]);
+  });
+
+  it('ranks joined and neutral magnates by Esteem, then the defenders, then the king', () => {
+    const g = won(
+      5,
+      (s) => {
+        s.magnates.potocki!.esteemTokens = 6;
+        s.magnates.czartoryski!.esteemTokens = 9;
+        Object.assign(s.magnates.lubomirski!, { esteemTokens: 12, grants: [grant('Kasztelania')] });
+      },
+      ['lubomirski'],
+    );
+    expect(g.result!.standings.map((x) => [x.role, x.score, x.bonus ?? 0])).toEqual([
+      ['radziwill', 3, 0],
+      ['czartoryski', 12, 0],
+      ['potocki', 9, 2],
+      ['lubomirski', 15, 0],
+      ['king', 0, 0],
+    ]);
+  });
+
+  it('takes the reserves spent from committed cards', () => {
+    const s = ready();
+    s.king.banners = 0;
+    s.magnates.radziwill!.played = [benefit('O4')];
+    const g = rokosz(s, ['radziwill'], [], [], { radziwill: commit(4, ['b-O4-0']) });
+    expect(g.conflict!.attackerWon).toBe(true);
+    expect(g.magnates.radziwill!.played).toMatchObject([{ code: 'O4', reserve: 0 }]);
   });
 });
 

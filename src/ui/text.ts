@@ -108,6 +108,7 @@ export const RESULT_REASON: Record<string, string> = {
   zamachWon: 'Udany zamach — absolutum dominium',
   zamachLost: 'Przegrany zamach — król na ostatnim miejscu',
   rokoszWon: 'Udany rokosz — król obalony',
+  noRivals: 'Stłumiony rokosz — król bez rywali',
 };
 
 export function roleKind(r: Role): 'king' | 'magnate' {

@@ -6,6 +6,7 @@ import { bestBenefit, conflictCtx, roleName } from '../engine/game';
 import {
   activeHouses,
   attackChance,
+  bannersAutoCommitted,
   bannersOf,
   blockedLaw,
   cardBanners,
@@ -683,7 +684,7 @@ function DeclareDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisi
       return { mine: king, theirs, label: 'jawna siła magnatów (bez ukrytych kart i dukatów)' };
     }
     const m = mag(s, h);
-    const ctx = { rokoszanin: true };
+    const ctx = { rokoszanin: true, initiator: true };
     const all = { banners: m.banners, cardIds: committableCards(m, ctx).map((c) => c.id), ducats: m.ducats };
     return { mine: strength(s, h, all, ctx).total + poolStrength(s), theirs: king, label: 'maksymalna siła króla (bez obrońców)' };
   }, [s, h]);
@@ -693,7 +694,7 @@ function DeclareDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisi
       <p className="help">
         {h === 'king'
           ? 'Zamach: atakujesz wszystkich magnatów. Wygrana = absolutum dominium i zwycięstwo. Przegrana = koniec gry i ostatnie miejsce.'
-          : 'Rokosz: ogłaszasz bunt przeciw królowi (raz na grę). Wygrana kończy grę i wygrywa najsilniejszy rokoszanin, a Ty w tym porównaniu doliczasz +3. Przegrana = odpadasz z gry.'}
+          : 'Rokosz (raz na grę): wszyscy magnaci kładą zakrytą kartę i odkrywają ją naraz. Każdy, kto położył ZA, jest inicjatorem. Wygrana kończy grę i wygrywa najsilniejszy rokoszanin, a inicjatorzy doliczają w tym porównaniu siłę z puli. Przegrana: odpadają wszyscy inicjatorzy.'}
       </p>
       <div className="odds">
         Twoja maks. siła <b>{info.mine}</b>
@@ -701,10 +702,10 @@ function DeclareDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisi
       </div>
       <div className="row-buttons">
         <button className="btn btn-danger" onClick={() => act({ kind: 'declare', declare: true })}>
-          {h === 'king' ? 'Ogłaszam zamach!' : 'Ogłaszam rokosz!'}
+          {h === 'king' ? 'Ogłaszam zamach!' : 'ZA: ogłaszam rokosz'}
         </button>
         <button className="btn btn-ghost" onClick={() => act({ kind: 'declare', declare: false })}>
-          Nie teraz
+          {h === 'king' ? 'Nie teraz' : 'PRZECIW: bez rokoszu'}
         </button>
       </div>
     </div>
@@ -716,9 +717,11 @@ function SideDecision({ s, h, act }: { s: GameState; h: HouseId; act: (d: Decisi
   return (
     <div className="decide">
       <p className="help">
-        {roleName(s.conflict!.initiator)} ogłaszają rokosz. Jeśli wygra, zwycięża rokoszanin z największą siłą (inicjator dolicza +3), a pozostali
-        rokoszanie są tuż za nim. Jeśli przegra, odpada tylko inicjator; przyłączeni tracą zaangażowane siły i 2 Estymy.
+        {s.conflict!.initiators.map(roleName).join(' i ')} ogłaszają rokosz. <b>Jeśli wygra</b>, zwycięża najsilniejszy rokoszanin (inicjator dolicza{' '}
+        {poolStrength(s)} z puli). Za nim są według Estymy pozostali rokoszanie i neutralni, przyłączeni z premią +2, a dalej obrońcy króla i król.{' '}
+        <b>Jeśli przegra</b>, odpadają inicjatorzy, a przyłączeni tracą zaangażowane siły i 2 Estymy.
       </p>
+      <p className="help">Gdy się przyłączysz, w pole idą wszystkie Twoje chorągwie jawne ({mag(s, h).banners}) i posłowie. Karty i dukaty dołożysz w tajemnicy.</p>
       <div className="row-buttons">
         <button className="btn btn-danger" onClick={() => act({ kind: 'side', side: 'join' })}>
           Przyłączam się
@@ -737,6 +740,7 @@ function SideDecision({ s, h, act }: { s: GameState; h: HouseId; act: (d: Decisi
 function CommitDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decision) => void }) {
   const c = s.conflict!;
   const ctx = conflictCtx(c, h);
+  const auto = bannersAutoCommitted(ctx);
   const isKing = h === 'king';
   const p = isKing ? s.king : mag(s, h);
   const available = isKing ? [] : committableCards(mag(s, h), ctx);
@@ -751,14 +755,16 @@ function CommitDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
         Zaangażuj siły w tajemnicy. Tracisz połowę zaangażowanych chorągwi jawnych i wydane dukaty.{' '}
         {ctx.zamachDefense
           ? 'Chorągwie jawne i posłowie bronią się automatycznie. Zaangażowane karty przepadają z dodatnią Estymą, ujemna zostaje. Kto poświęci najwięcej, dostaje po obronie +3 Estymy.'
-          : ctx.rokoszanin
-            ? 'Możesz użyć kart obcych dworów prosto z ręki. Po przegranej zaangażowane karty przepadają, a ich ujemna Estyma zostaje.'
-            : isKing
-              ? ''
-              : 'Jako obrońca króla odzyskasz karty, ale bez wydanej z nich rezerwy dukatów.'}
+          : ctx.initiator
+            ? 'Jako inicjator możesz użyć kart obcych dworów prosto z ręki. Po przegranej odpadasz z gry, więc nie ma czego oszczędzać.'
+            : ctx.rokoszanin
+              ? 'Twoje chorągwie jawne i posłowie walczą automatycznie. Po przegranej zaangażowane karty przepadają, a ich ujemna Estyma zostaje.'
+              : isKing
+                ? ''
+                : 'Jako obrońca króla odzyskasz karty, ale bez wydanej z nich rezerwy dukatów.'}
       </p>
       <div className="commit-grid">
-        {!ctx.zamachDefense && (
+        {!auto && (
           <label>
             Chorągwie jawne: <b>{b}</b> / {p.banners}
             <input type="range" min={0} max={p.banners} value={b} onChange={(e) => setB(+e.target.value)} />
@@ -771,7 +777,7 @@ function CommitDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
       </div>
       {available.length > 0 && (
         <div className="card-pick">
-          <span>Karty korzyści do zaangażowania{ctx.rokoszanin ? ' (zagrane i obce dwory z ręki)' : ''}:</span>
+          <span>Karty korzyści do zaangażowania{ctx.initiator ? ' (zagrane i obce dwory z ręki)' : ''}:</span>
           <div className="choice-cards">
             {available.map((x) => (
               <BenefitCardView
@@ -791,7 +797,7 @@ function CommitDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
         {isKing ? ` + tor ${st.track}` : ''}
         {st.special ? ` + ${isKing ? 'ustawy' : 'buława'} ${st.special}` : ''} = <b>{st.total}</b>
         {ctx.rokoszanin && ` · rokoszanie razem dostają jeszcze ${poolStrength(s)} z puli`}
-        {ctx.rokoszanin && h === c.initiator && ' · przy wyłanianiu zwycięzcy doliczasz +3'}
+        {ctx.initiator && ` · przy wyłanianiu zwycięzcy masz ${st.total + poolStrength(s)}`}
         {ctx.zamachDefense && ` · poświęcenie: ${sacrifice(mag(s, h as HouseId), commit)} E`}
       </div>
       <button className="btn btn-primary" onClick={() => act({ kind: 'commit', commit })}>

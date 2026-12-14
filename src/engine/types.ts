@@ -216,13 +216,17 @@ export interface VetoResult {
 
 export interface ConflictInfo {
   type: 'rokosz' | 'zamach';
-  initiator: Role;
+  /** Rokosz only: every magnate who declared it; all of them share the full risk. */
+  initiators: HouseId[];
   sides: Partial<Record<HouseId, RokoszSide>>;
   attackers: Role[];
   defenders: Role[];
   commits: Partial<Record<Role, Commitment>>;
   strengths?: Partial<Record<Role, number>>;
-  /** Rokosz only: strength the rebels share thanks to the petty nobility in the pool. */
+  /**
+   * Rokosz only: strength of the petty nobility in the pool. It counts once in the fight,
+   * and for every initiator when the rebels compare who wins.
+   */
   poolStrength?: number;
   /** Zamach only: magnates who sacrificed the most and earn the defender's bonus. */
   heroes?: HouseId[];
@@ -254,6 +258,8 @@ export interface BotTraits {
 export interface Standing {
   role: Role;
   score: number;
+  /** Esteem added only to this comparison (magnates who joined a won rokosz). */
+  bonus?: number;
   eliminated: boolean;
   place: number;
 }
@@ -262,7 +268,8 @@ export interface GameResult {
   winner: Role;
   /** Everybody sharing first place (magnates may tie). */
   winners: Role[];
-  reason: 'freedom' | 'zamachWon' | 'zamachLost' | 'rokoszWon';
+  /** `noRivals`: every magnate led a lost rokosz, so the king is the only player left. */
+  reason: 'freedom' | 'zamachWon' | 'zamachLost' | 'rokoszWon' | 'noRivals';
   standings: Standing[];
 }
 

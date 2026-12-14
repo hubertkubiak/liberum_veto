@@ -248,12 +248,15 @@ function ConflictStage({ s }: { s: GameState }) {
       {roles.map((r) => (
         <div key={r} className="side-member">
           <Coat role={r} size={34} />
-          <span>{roleName(r)}</span>
+          <span>
+            {roleName(r)}
+            {c.initiators.includes(r as HouseId) && <small> · inicjator</small>}
+          </span>
           {c.strengths && <b className="side-str">{c.strengths[r]}</b>}
         </div>
       ))}
       {cls === 'attack' && !!c.poolStrength && (
-        <div className="side-member" data-tip="Pospolite ruszenie: drobna szlachta z puli idzie za rokoszem. Ta siła nie należy do żadnego z rokoszan.">
+        <div className="side-member" data-tip="Pospolite ruszenie: drobna szlachta z puli idzie za rokoszem. Przy wyłanianiu zwycięzcy liczy się każdemu inicjatorowi, a przyłączonym nie.">
           <span>szlachta z puli</span>
           <b className="side-str">{c.poolStrength}</b>
         </div>
@@ -265,7 +268,7 @@ function ConflictStage({ s }: { s: GameState }) {
       )}
     </div>
   );
-  const title = c.type === 'rokosz' ? `Rokosz · ${roleName(c.initiator)} przeciw królowi` : 'Zamach · król przeciw wszystkim';
+  const title = c.type === 'rokosz' ? `Rokosz · ${c.initiators.map(roleName).join(' i ')} przeciw królowi` : 'Zamach · król przeciw wszystkim';
   const neutrals = c.type === 'rokosz' ? (Object.entries(c.sides).filter(([, v]) => v === 'neutral').map(([k]) => k) as HouseId[]) : [];
   return (
     <div className={`board conflict conflict-${c.type}`}>
@@ -306,6 +309,12 @@ function ConflictStage({ s }: { s: GameState }) {
 function GameOver({ s, onNewGame, onExit }: { s: GameState; onNewGame: () => void; onExit: () => void }) {
   const r = s.result!;
   const heroes = r.reason === 'zamachLost' ? s.conflict?.heroes : undefined;
+  const side = (h: HouseId) => {
+    if (r.reason !== 'rokoszWon') return '';
+    const c = s.conflict!;
+    if (c.initiators.includes(h)) return 'inicjator rokoszu · ';
+    return { join: 'przyłączeni do rokoszu · ', defend: 'obrońcy króla · ', neutral: 'neutralni · ' }[c.sides[h] ?? 'neutral'];
+  };
   return (
     <div className="board gameover">
       <div className="board-title">{RESULT_REASON[r.reason]}</div>
@@ -337,13 +346,16 @@ function GameOver({ s, onNewGame, onExit }: { s: GameState; onNewGame: () => voi
                 </td>
                 <td>
                   <b>{st.eliminated ? '—' : st.score}</b>
+                  {st.bonus && <span data-tip="Premia za przyłączenie się do zwycięskiego rokoszu, liczona tylko przy ustalaniu miejsc."> +{st.bonus}</span>}
                 </td>
                 <td className="breakdown">
                   {st.role === 'king'
-                    ? 'pole toru absolutyzmu'
+                    ? r.reason === 'rokoszWon'
+                      ? 'obalony przez rokosz'
+                      : 'pole toru absolutyzmu'
                     : st.eliminated
                       ? 'odpadł jako przywódca przegranego rokoszu'
-                      : `${heroes?.includes(st.role) ? `obrońca wolności, w tym +${DEFENDER_BONUS} · ` : ''}3 + znaczniki ${sc!.tokens} + karty ${sc!.cards} + nadania ${sc!.grants} + fundacje ${sc!.foundations}`}
+                      : `${side(st.role)}${heroes?.includes(st.role) ? `obrońca wolności, w tym +${DEFENDER_BONUS} · ` : ''}3 + znaczniki ${sc!.tokens} + karty ${sc!.cards} + nadania ${sc!.grants} + fundacje ${sc!.foundations}`}
                 </td>
               </tr>
             );

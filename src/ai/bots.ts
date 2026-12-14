@@ -1,4 +1,4 @@
-import { HOUSES, IMPORTANT_RESISTANCE, LAWS } from '../engine/data';
+import { HOUSES, IMPORTANT_RESISTANCE, LAWS, ROKOSZ_SEJMS } from '../engine/data';
 import { conflictCtx } from '../engine/game';
 import { hashSeed, makeRand } from '../engine/rng';
 import {
@@ -26,7 +26,7 @@ import {
   voteWeight,
   type StrengthCtx,
 } from '../engine/rules';
-import type { BenefitCard, Commitment, Decision, GameState, GrantCard, HouseId, LawCard, MagnateState, Role } from '../engine/types';
+import type { BenefitCard, Commitment, Decision, GameState, GrantCard, HouseId, LawCard, MagnateState, Role, RokoszSide } from '../engine/types';
 
 // Bots use their own full state, but only public information about everybody else:
 // tokens, grants, banners, deputies, the king's treasury and the number of face-down cards.
@@ -250,7 +250,8 @@ function draft(s: GameState, h: HouseId, r: () => number): Decision {
 
 /** Would a foreign card in hand rather wait for a rokosz than be given up now? */
 function savesForRokosz(s: GameState, h: HouseId, c: BenefitCard): boolean {
-  return Boolean(c.committableFromHandInRokosz) && c.banners >= 3 && !s.rokoszUsed && s.sejm >= 2 && s.sejm <= 4 && s.traits[h]!.boldness > 0.65;
+  // After sejm 4 the hand is empty, so only a card kept through sejm 5 can be used this way.
+  return Boolean(c.committableFromHandInRokosz) && c.banners >= 3 && !s.rokoszUsed && s.sejm === 5 && s.traits[h]!.boldness > 0.65;
 }
 
 /** The bot's plan for this sejm, deterministic so that speech and votes agree. */
@@ -439,35 +440,61 @@ function pointsLead(s: GameState, h: HouseId): number {
   return magnateScore(mag(s, h)).total - Math.max(s.king.track + left * 0.7, bestRivalEsteem(s, h));
 }
 
+/**
+ * A trailing magnate with a strong army revolts; the leader on points never does. Declarations are
+ * simultaneous, so a stronger rival who may declare as well makes the risk less worth taking.
+ */
 function declaresRokosz(s: GameState, h: HouseId, r: () => number): boolean {
-  const t = s.traits[h]!;
-  const courtiers = activeHouses(s).filter((x) => x !== h && isCourtier(mag(s, x)));
-  const help = courtiers.reduce((a, x) => a + guessStrength(s, x, false), 0) * 0.25;
-  const chance = attackChance(Math.round(ownStrength(s, h, { rokoszanin: true }) + poolStrength(s) - ownStrength(s, 'king') - help));
-  // A leader on points has much to lose, a trailing magnate very little.
   const lead = pointsLead(s, h);
-  const need = lead >= 0 ? 0.95 : 0.8 + Math.max(-3, lead) * 0.08 - t.boldness * 0.15;
+  if (lead >= 0) return false;
+  const t = s.traits[h]!;
+  const others = activeHouses(s).filter((x) => x !== h);
+  const help = others.filter((x) => isCourtier(mag(s, x))).reduce((a, x) => a + guessStrength(s, x, false), 0) * 0.25;
+  const mine = ownStrength(s, h, { rokoszanin: true, initiator: true });
+  const chance = attackChance(Math.round(mine + poolStrength(s) - ownStrength(s, 'king') - help));
+  const stronger = others.filter((x) => guessStrength(s, x, true) > mine).length;
+  const need = 0.8 + Math.max(-3, lead) * 0.08 - t.boldness * 0.15 + stronger * 0.05;
   return chance >= need && r() < 0.75;
 }
 
+/** Strength a magnate has to beat to win a rokosz he only joined: the best initiator with the pool. */
+function initiatorClaim(s: GameState): number {
+  return Math.max(...s.conflict!.initiators.map((h) => guessStrength(s, h, true))) + poolStrength(s);
+}
+
+/**
+ * Compares the expected final place for every side. Behind a winning rebel the others are ranked by
+ * Esteem (+2 for joining) with the king's defenders at the end; a lost rokosz leaves the count of points.
+ */
 function side(s: GameState, h: HouseId): Decision {
-  const init = s.conflict!.initiator as HouseId;
+  const inits = s.conflict!.initiators;
   const king = ownStrength(s, 'king');
-  const rebels = guessStrength(s, init, true) + poolStrength(s);
+  const rebels = inits.reduce((a, x) => a + guessStrength(s, x, true), 0) + poolStrength(s);
   const mine = ownStrength(s, h, { rokoszanin: true });
-  const lead = pointsLead(s, h);
-  const withMe = attackChance(Math.round(rebels + mine - king));
-  // Behind the winning rebel there is still second place: better than a lost count of points.
-  if (lead < 0 && withMe > 0.45) return { kind: 'side', side: 'join' };
-  if (mine > guessStrength(s, init, true) + 3 && withMe > 0.8) return { kind: 'side', side: 'join' };
-  if (isCourtier(mag(s, h)) && lead >= 0 && attackChance(Math.round(rebels - king)) > 0.3) return { kind: 'side', side: 'defend' };
-  return { kind: 'side', side: 'neutral' };
+  const wins = (diff: number) => attackChance(Math.round(diff));
+  const rivals = activeHouses(s).filter((x) => x !== h && !inits.includes(x));
+  const lead = magnateScore(mag(s, h)).total - Math.max(s.king.track + (SEJMS - s.sejm) * 0.7, ...rivals.map((x) => guessEsteem(mag(s, x))));
+  const onPoints = (change: number) => 0.25 + 0.75 / (1 + Math.exp(-(lead + change)));
+  const value = (p: number, won: number, change: number) => p * won + (1 - p) * onPoints(change);
+
+  const crown = mine > initiatorClaim(s) ? 0.5 : 0;
+  const options: [RokoszSide, number][] = [['neutral', value(wins(rebels - king), 0.4, 0)]];
+  // A leader on points has no reason to help end the game early.
+  if (lead < 0) options.push(['join', value(wins(rebels + mine - king), 0.45 + crown, -3)]);
+  if (isCourtier(mag(s, h))) options.push(['defend', value(wins(rebels - king - ownStrength(s, h)), 0.1, -1)]);
+  options.sort((a, b) => b[1] - a[1]);
+  return { kind: 'side', side: options[0][0] };
 }
 
 function declaresZamach(s: GameState): boolean {
   const act = activeHouses(s);
   const theirs = act.reduce((a, h) => a + guessStrength(s, h, false), 0);
   const chance = attackChance(Math.round(ownStrength(s, 'king') - theirs));
+  // Last on points already, the king risks nothing: a lost zamach is the last place as well.
+  const gap = Math.min(...s.houses.map((h) => (mag(s, h).eliminated ? -Infinity : guessEsteem(mag(s, h))))) - s.king.track;
+  // He strikes when stronger than what lies on the table and hopes the magnates save their cards and ducats.
+  if (gap > 0 && s.sejm === SEJMS) return ownStrength(s, 'king') > act.reduce((a, h) => a + openStrength(s, h, 5), 0);
+  if (gap > 3 && s.sejm === SEJMS - 1 && chance >= 0.25) return true;
   // Hidden cards and ducats usually add about two points to what is visible.
   const ahead = s.king.track - bestRivalEsteem(s) - 2;
   const last = s.sejm === SEJMS;
@@ -479,11 +506,13 @@ function commit(s: GameState, role: Role): Decision {
   const c = s.conflict!;
   const ctx = conflictCtx(c, role);
   const full = fullCommit(s, role, ctx);
-  if (role === 'king' || ctx.rokoszanin) return { kind: 'commit', commit: full };
+  if (role === 'king' || ctx.initiator) return { kind: 'commit', commit: full };
+  // Whoever joined pays the full price only with a real chance to beat the initiators.
+  if (ctx.rokoszanin && ownStrength(s, role, ctx) > initiatorClaim(s)) return { kind: 'commit', commit: full };
   const m = mag(s, role);
   if (!ctx.zamachDefense) {
-    // Cards of a king's defender come back, unlike the ducats spent from them.
-    const free = m.played.filter((p) => cardBanners(p, ctx) > 0 && !p.reserve);
+    // A king's defender takes the cards back, unlike the ducats spent from them; a rebel may lose their Esteem.
+    const free = m.played.filter((p) => cardBanners(p, ctx) > 0 && !p.reserve && (!ctx.rokoszanin || p.esteem <= 0));
     return { kind: 'commit', commit: { banners: m.banners, cardIds: free.map((p) => p.id), ducats: 0 } };
   }
 
@@ -506,25 +535,30 @@ function commit(s: GameState, role: Role): Decision {
   return { kind: 'commit', commit: { banners: m.banners, cardIds, ducats } };
 }
 
+/** Banners mustered now can still fight in a rokosz after the next sejm. */
+const rokoszAhead = (s: GameState) => !s.rokoszUsed && ROKOSZ_SEJMS.includes(s.sejm + 1);
+
 function muster(s: GameState, role: Role, r: () => number): Decision {
   // Conflicts come before mustering, so banners bought in the last sejm never fight.
   if (s.sejm === SEJMS) return { kind: 'muster', buy: 0 };
   const t = s.traits[role]!;
   const act = activeHouses(s);
   if (role === 'king') {
-    const rebels = s.rokoszUsed || s.sejm < 2 || s.sejm >= 5 ? [] : act;
+    const rebels = rokoszAhead(s) ? act : [];
     const threat = Math.max(0, ...rebels.map((h) => guessStrength(s, h, true) + poolStrength(s)));
     const deficit = threat - ownStrength(s, 'king') + 1;
     const spare = Math.max(0, s.king.ducats - (s.sejm % 2 === 0 ? upkeep('king', s.king.banners) : 0) - 6);
     const behind = s.king.track < bestRivalEsteem(s);
-    const ambition = s.sejm >= 4 && behind ? Math.floor(maxMuster(s, 'king', spare) * (0.3 + t.boldness * 0.5)) : 0;
+    // Far behind before the last sejm only a zamach is left, so the army gets every spare ducat.
+    const desperate = s.sejm === SEJMS - 1 && s.king.track + 6 < bestRivalEsteem(s);
+    const ambition = s.sejm >= 4 && behind ? Math.floor(maxMuster(s, 'king', spare) * (desperate ? 1 : 0.3 + t.boldness * 0.5)) : 0;
     return { kind: 'muster', buy: Math.max(0, Math.min(Math.max(deficit, ambition), maxMuster(s, 'king', spare))) };
   }
   const m = mag(s, role);
   // Share the cost of deterring a zamach; a bold magnate who trails prepares a rokosz.
   const gap = ownStrength(s, 'king') - act.reduce((a, h) => a + openStrength(s, h, 5), 0);
   const shield = s.sejm >= 2 && gap > 0 ? Math.ceil(gap / act.length) : 0;
-  const rebel = !s.rokoszUsed && s.sejm >= 2 && s.sejm <= 4 && t.boldness > 0.6 && pointsLead(s, role) < 0 && r() < 0.6;
+  const rebel = rokoszAhead(s) && t.boldness > 0.6 && pointsLead(s, role) < 0 && r() < 0.6;
   const budget = rebel ? m.ducats - 2 : m.ducats - 4;
   const want = rebel ? 6 : shield;
   return { kind: 'muster', buy: Math.min(want, maxMuster(s, role, Math.max(0, budget))) };

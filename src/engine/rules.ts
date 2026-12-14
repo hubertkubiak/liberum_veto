@@ -225,6 +225,8 @@ export function deputiesOf(s: GameState, role: Role): number {
 export interface StrengthCtx {
   /** Fights on the rebels' side in a rokosz. */
   rokoszanin?: boolean;
+  /** One of the magnates who declared the rokosz. */
+  initiator?: boolean;
   /** Defends against the king's zamach. */
   zamachDefense?: boolean;
 }
@@ -236,9 +238,14 @@ export function cardBanners(c: BenefitCard, ctx: StrengthCtx): number {
   return c.banners;
 }
 
-/** Played cards, plus foreign-court cards straight from a rebel's hand. */
+/** Played cards, plus foreign-court cards straight from the hand of a rokosz initiator. */
 export function committableCards(m: MagnateState, ctx: StrengthCtx): BenefitCard[] {
-  return ctx.rokoszanin ? [...m.played, ...m.hand.filter((c) => c.committableFromHandInRokosz)] : m.played;
+  return ctx.initiator ? [...m.played, ...m.hand.filter((c) => c.committableFromHandInRokosz)] : m.played;
+}
+
+/** Visible banners fight automatically against a zamach and for those who join a rokosz. */
+export function bannersAutoCommitted(ctx: StrengthCtx): boolean {
+  return Boolean(ctx.zamachDefense || (ctx.rokoszanin && !ctx.initiator));
 }
 
 /** The petty nobility follows a rokosz: one strength shared by all rebels per 3 deputies in the pool. */
