@@ -122,7 +122,7 @@ function TableFigure() {
       <text x="142" y="117" fontSize="8.5" fill="#5e504a">
         Tor absolutyzmu, złote pola co 5
       </text>
-      {pile(146, '#8b1a2b', 'Ustawy', '3 stosy epok')}
+      {pile(146, '#8b1a2b', 'Ustawy', 'odkryte, 3 epoki')}
       {pile(204, '#8b1a2b', 'Ustawa 1', 'na obradach')}
       {pile(262, '#8b1a2b', 'Ustawa 2', 'na obradach')}
       {pile(320, '#5a6472', 'Poselstwo', 'ten sejm')}
@@ -197,7 +197,7 @@ function DeputyFlow() {
       <path d="M429 178L133 178" {...arrow} />
       {note(150, 46, ['każda upadła albo', 'zerwana ustawa: 1'], 'end')}
       {note(424, 56, ['nadania króla'])}
-      {note(330, 136, ['weto: 3', 'inicjator rokoszu: wszyscy', 'Prawo o sejmikach: 1/4'], 'end')}
+      {note(330, 136, ['weto: 3', 'inicjatorzy rokoszu: wszyscy', 'Prawo o sejmikach: 1/4'], 'end')}
       {note(281, 194, ['zablokowana ustawa: po 1 od każdego, kto był przeciw'], 'middle')}
     </svg>
   );
@@ -239,7 +239,7 @@ function Rulebook() {
     [
       b.bannersOnly === 'rokosz' && 'chorągwie tylko u rokoszan',
       b.bannersOnly === 'zamachDefense' && 'chorągwie tylko w obronie przed zamachem',
-      b.committableFromHandInRokosz && 'w rokoszu prosto z ręki',
+      b.committableFromHandInRokosz && 'prosto z ręki inicjatora rokoszu',
     ]
       .filter(Boolean)
       .join('; ') || '—';
@@ -251,7 +251,7 @@ function Rulebook() {
         <div>
           <h1>Liberum veto</h1>
           <p>Jeden gracz jest królem i chce wzmocnić władzę. Pozostali to magnaci: razem bronią złotej wolności, ale każdy gra o własne zwycięstwo.</p>
-          <p>4–5 osób · ok. 90–120 min · 6 sejmów w 3 epokach · zasady 0.4.1</p>
+          <p>4–5 osób · ok. 90–120 min · 6 sejmów w 3 epokach · zasady 0.4.2</p>
         </div>
       </header>
       <nav className="toc">
@@ -322,7 +322,7 @@ function Rulebook() {
             <td>
               <b>Udany rokosz</b>
             </td>
-            <td>sejmy 3–5</td>
+            <td>sejmy 4 i 5</td>
             <td>Najsilniejszy rokoszanin. Król jest ostatni.</td>
           </tr>
           <tr>
@@ -391,7 +391,7 @@ function Rulebook() {
           <h4>Środek stołu</h4>
           <ul>
             <li>
-              ustawy w 3 stosach epok <b>po kolei</b>, najniższy numer na wierzchu
+              ustawy w 3 zestawach epok; ustawy bieżącej epoki leżą <b>odkryte</b>
             </li>
             <li>potasowane talie korzyści i poselstw</li>
             <li>bank dukatów i chorągwi</li>
@@ -455,13 +455,13 @@ function Rulebook() {
         <tbody>
           {[
             ['1', 'Dochód i poselstwo', 'król, magnaci z dochodem'],
-            ['2', 'Porządek obrad: 2 z 3 ustaw', 'król'],
+            ['2', 'Porządek obrad: 2 ustawy bieżącej epoki', 'król'],
             ['3', 'Draft kart korzyści, tylko w 1. sejmie epoki', 'magnaci'],
             ['4', 'Oferty: nadanie i czek dla każdego', 'król'],
             ['5', 'Negocjacje', 'wszyscy'],
             ['6', 'Głosowanie po kolei nad ustawami, potem weto', 'magnaci'],
             ['7', 'Rozliczenie', 'wszyscy'],
-            ['!', 'Od 3. sejmu: rokosz, a potem zamach (rozdział 6)', 'kto chce'],
+            ['!', 'Rokosz (sejmy 4 i 5), potem zamach (od 3. sejmu), rozdział 6', 'kto chce'],
             ['8', 'Zaciąg', 'wszyscy'],
           ].map(([n, a, b]) => (
             <tr key={a}>
@@ -495,8 +495,8 @@ function Rulebook() {
 
       <Step n={2} title="Porządek obrad" who="król">
         <p>
-          Król ogląda 3 wierzchnie ustawy bieżącej epoki. <b>Dwie</b> wykłada na obrady i ustala, nad którą głosuje się najpierw. Trzecia wraca{' '}
-          <b>na wierzch stosu</b>. Ustawy z niespełnionym wymaganiem nie można wybrać.
+          Król wybiera <b>2 dowolne</b> nierozpatrzone ustawy bieżącej epoki i ustala, nad którą głosuje się najpierw. Ustawę odrzuconą albo zerwaną może
+          zaproponować ponownie w następnym sejmie tej epoki. Ustawy z niespełnionym wymaganiem nie można wybrać.
         </p>
         <div className="cards">
           <LawCardView law={law('I.2')} size="sm" />
@@ -525,7 +525,7 @@ function Rulebook() {
           </div>
         </div>
         <p>
-          <b>Laska marszałkowska.</b> Jej posiadacz może teraz zdjąć z obrad jedną ustawę. Wraca ona na wierzch stosu, a w 2. sejmie epoki odpada z gry. Z obrad
+          <b>Laska marszałkowska.</b> Jej posiadacz może teraz zdjąć z obrad jedną ustawę. Wraca ona między nierozpatrzone, a w 2. sejmie epoki odpada z gry. Z obrad
           schodzi najwyżej jedna ustawa na sejm; gdy chcą tego dwaj magnaci, decyduje siedzący bliżej lewej strony króla.
         </p>
       </Step>
@@ -540,7 +540,7 @@ function Rulebook() {
           <div style={{ flex: 1 }}>
             <ul>
               <li>
-                <b>Obcy dwór:</b> dużo wojska albo dukatów, ale ujemna Estyma. W rokoszu działa prosto z ręki.
+                <b>Obcy dwór:</b> dużo wojska albo dukatów, ale ujemna Estyma. Inicjator rokoszu użyje go prosto z ręki.
               </li>
               <li>
                 <b>Szlachta:</b> Estyma w górę, wojska mniej.
@@ -689,7 +689,7 @@ function Rulebook() {
             Ustawa działa dopiero od teraz, więc nie obniża oporu drugiej ustawy z tego samego sejmu.
           </li>
           <li>
-            <b>Upadłe ustawy.</b> Za każdą król bierze z puli 1 posła. Karta idzie na spód stosu epoki.
+            <b>Upadłe ustawy.</b> Za każdą król bierze z puli 1 posła. Karta wraca między nierozpatrzone.
           </li>
           <li>
             <b>Blokada.</b> Każdy, kto głosował przeciw choć jednej upadłej ustawie, oddaje królowi <b>1 posła</b> (raz na sejm) i bierze <b>+1 Estymy</b>{' '}
@@ -733,23 +733,26 @@ function Rulebook() {
 
       <Chapter n={6} />
       <p>
-        Od 3. sejmu, <b>po rozliczeniu, a przed zaciągiem</b>, można chwycić za broń. Najpierw magnaci mogą ogłosić rokosz, potem król zamach, także w sejmie, w
-        którym rokosz upadł.
+        <b>Po rozliczeniu, a przed zaciągiem</b>, można chwycić za broń. Najpierw magnaci decydują o rokoszu, potem król o zamachu, także w sejmie, w którym
+        rokosz upadł.
       </p>
       <div className="grid2">
         <div className="box">
           <h4 style={{ color: 'var(--purple)' }}>Rokosz: magnat przeciw królowi</h4>
           <ul>
             <li>
-              Sejmy <b>3, 4 i 5</b>, raz na grę dla całego stołu. Gdy chce kilku, pierwszeństwo ma siedzący najbliżej po lewej stronie króla.
+              Po <b>4. albo 5.</b> sejmie, raz na grę dla całego stołu. Każdy magnat zakrywa kartę Za albo Przeciw i wszyscy odkrywają naraz. Każdy, kto
+              zagrał <b>Za</b>, jest inicjatorem.
             </li>
             <li>Pozostali w tajemnicy wybierają: przyłączam się, bronię króla albo neutralność.</li>
+            <li>Przyłączeni wysyłają w pole <b>wszystkie</b> chorągwie jawne i posłów. W tajemnicy dokładają karty i dukaty.</li>
             <li>Bronić króla mogą tylko stronnicy dworu. Każdy obrońca traci 1 Estymy.</li>
             <li>
-              <b>Wygrana:</b> koniec gry. Wygrywa rokoszanin z największą siłą; inicjator dolicza w tym porównaniu +3 i wygrywa remisy.
+              <b>Wygrana:</b> koniec gry. Wygrywa rokoszanin z największą siłą; każdy inicjator dolicza w tym porównaniu siłę z puli. Remis
+              rozstrzyga Estyma, a przy równej zwycięstwo jest wspólne.
             </li>
             <li>
-              <b>Przegrana:</b> odpada <b>tylko inicjator</b>. Jego posłowie wracają do puli, reszta przepada. Przyłączeni zostają w grze z −2 Estymy i bez
+              <b>Przegrana:</b> odpadają <b>wszyscy inicjatorzy</b>. Ich posłowie wracają do puli, reszta przepada. Przyłączeni zostają w grze z −2 Estymy i bez
               zaangażowanych sił.
             </li>
           </ul>
@@ -807,13 +810,13 @@ function Rulebook() {
         <tbody>
           {[
             ['Chorągwie jawne', '1 = 1', '1 = 1'],
-            ['Chorągwie ukryte na zaangażowanych kartach', '—', '1 = 1; rokoszanie mogą użyć kart obcych dworów prosto z ręki'],
+            ['Chorągwie ukryte na zaangażowanych kartach', '—', '1 = 1; inicjatorzy rokoszu mogą użyć kart obcych dworów prosto z ręki'],
             ['Posłowie (pełne grupy)', '5 = 1', '5 = 1, u rokoszan 3 = 1'],
             ['Szybki zaciąg: dukaty, także z rezerwy zaangażowanych kart', '3 = 1', '3 = 1'],
             ['Tor absolutyzmu', 'pole ÷ 3, w dół', '—'],
             ['Ustawy', 'I.1: +3, II.3: +2, III.6: +4', '—'],
             ['Buława wielka', '—', '+2, dopóki nie przyjęto II.1'],
-            ['Pospolite ruszenie', '—', 'rokoszanie razem: 1 za każdych 3 posłów w puli (nie liczy się żadnemu przy wyłanianiu zwycięzcy)'],
+            ['Pospolite ruszenie', '—', 'rokoszanie razem: 1 za każdych 3 posłów w puli (przy wyłanianiu zwycięzcy liczy się każdemu inicjatorowi, przyłączonym nie)'],
           ].map(([a, b, c]) => (
             <tr key={a}>
               <td>{a}</td>
@@ -858,7 +861,7 @@ function Rulebook() {
           <b>Karty z ręki przepadają.</b> Karty zagrane przed siebie zostają do końca gry.
         </li>
         <li>
-          <b>Nowa epoka.</b> Nierozpatrzone ustawy odpadają, zaczyna się nowy stos i nowy draft. Premię za blokadę znów można dostać, a koszt weta wraca do 5.
+          <b>Nowa epoka.</b> Nierozpatrzone ustawy odpadają, zaczyna się nowy zestaw ustaw i nowy draft. Premię za blokadę znów można dostać, a koszt weta wraca do 5.
         </li>
       </ol>
 
@@ -889,7 +892,7 @@ function Rulebook() {
           <h4>Wynik króla</h4>
           <p>Jego pole na torze absolutyzmu: punkty przyjętych ustaw i 1 za każdy sejm, który coś uchwalił.</p>
           <h4>Remisy</h4>
-          <p>Król i magnat: wyżej magnat. Dwaj magnaci: wyżej ten, kto ma mniej nadań królewskich, a jeśli to nie pomaga, dzielą miejsce.</p>
+          <p>Król i magnat: wyżej magnat. Dwaj magnaci: wyżej ten z mniejszą liczbą nadań, a potem wspólne miejsce.</p>
         </div>
       </div>
       <div className="rb-track">
@@ -903,9 +906,11 @@ function Rulebook() {
       <p className="caption">Tor absolutyzmu. Złote pola co 5 dają królowi 1 nadanie więcej na sejm, a mała liczba to jego siła w starciu.</p>
       <h3>Kolejność miejsc</h3>
       <ul>
-        <li>Król, który przegrał zamach albo został obalony, jest ostatni.</li>
-        <li>Inicjator przegranego rokoszu jest za wszystkimi poza królem, który przegrał zamach.</li>
-        <li>Po udanym rokoszu najpierw idą rokoszanie według siły, potem pozostali magnaci według Estymy.</li>
+        <li>Król, który przegrał zamach albo został obalony, jest ostatni. Inicjatorzy przegranego rokoszu są za resztą graczy.</li>
+        <li>
+          Po udanym rokoszu pierwszy jest zwycięzca. Za nim pozostali rokoszanie i neutralni razem, według Estymy (przyłączeni doliczają +2), potem obrońcy króla
+          według Estymy, a na końcu król.
+        </li>
       </ul>
 
       <Chapter n={9} />
@@ -915,8 +920,7 @@ function Rulebook() {
           <b>Dochód i poselstwo.</b> Król ma 15 + 4 = 19 dukatów. Wypada poselstwo rosyjskie: opór wszystkich ustaw +3.
         </li>
         <li>
-          <b>Porządek obrad.</b> Z ustaw I.1, I.2 i I.3 król odkłada na wierzch stosu Elekcję (opór 15 + 3 = 18). Najpierw głosuje się nad I.3 (opór 6 + 3 = 9),
-          potem nad I.2 (10 + 3 = 13). Obie są wojskowe, więc Potoccy mają przy nich 23 głosy zamiast 20.
+          <b>Porządek obrad.</b> Król wybiera I.3 (opór 6 + 3 = 9), a po niej I.2 (10 + 3 = 13). Obie są wojskowe: Potoccy mają 23 głosy zamiast 20.
         </li>
         <li>
           <b>Draft.</b> R zostaje z kartami O1 i S2, P z kartami S1 i O2, a C z kartami M1 i S3.
@@ -928,7 +932,7 @@ function Rulebook() {
           <b>Negocjacje.</b> Wszyscy mówią o wspólnej blokadzie. P głośno obiecuje głosować przeciw.
         </li>
         <li>
-          <b>Głosowanie.</b> P po cichu głosuje za, bo pozbędzie się karty O2 z −1 Estymy. R i C są przeciw.
+          <b>Głosowanie.</b> P głosuje jednak za, bo pozbędzie się karty O2 z −1 Estymy. R i C są przeciw.
           <table style={{ margin: '1.5mm 0' }}>
             <thead>
               <tr>
@@ -953,17 +957,17 @@ function Rulebook() {
               </tr>
             </tbody>
           </table>
-          <b>Weto.</b> Nikt go nie zgłasza. Nic nie przechodzi, więc zrywacz straciłby tylko dukaty, posłów i 1 Estymy.
+          <b>Weto.</b> Nikt go nie zgłasza: nic nie przechodzi, a zerwanie kosztuje.
         </li>
         <li>
           <b>Rozliczenie.</b> Król bierze z puli 2 posłów za dwie upadłe ustawy. R i C oddają mu po 1 i biorą po +1 Estymy. P odkrywa buławę polną, dostaje 2
-          chorągwie od króla i 2 dukaty, po czym odrzuca O2. R zagrywa S2, a C zagrywa M1. Tor stoi, bo sejm niczego nie uchwalił.
+          chorągwie od króla i 2 dukaty, po czym odrzuca O2. R zagrywa S2, a C zagrywa M1. Tor stoi.
         </li>
         <li>
           <b>Zaciąg.</b> Król kupuje 2 chorągwie za 4 dukaty. Magnaci oszczędzają.
         </li>
       </ol>
-      <table>
+      <table style={{ marginTop: '1mm' }}>
         <thead>
           <tr>
             <th>Po sejmie</th>
