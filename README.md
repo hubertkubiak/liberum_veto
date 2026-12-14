@@ -63,6 +63,7 @@ npm run dev        # http://localhost:5173
 | `npm test` | testy zasad i 200 pełnych gier botów |
 | `npm run build` | sprawdzenie typów i statyczna wersja w `dist/` |
 | `npm run preview` | podgląd zbudowanej wersji |
+| `npm run instrukcja` | generuje PDF z instrukcją (wymaga Chrome albo Edge) |
 
 > **Windows:** uruchamiaj `npm test` z PowerShella w ścieżce zaczynającej się od wielkiego `C:\`. Vitest gubi się, gdy katalog roboczy ma małą
 > literę dysku (`c:\`).
@@ -87,12 +88,14 @@ src/
 └── ui/       komponenty React
 tests/        testy zasad i symulacje
 docs/         zasady gry i dane kart
+instrukcja/   źródło instrukcji PDF; karty bierze z danych gry
 ```
 
 Każdy push na `main` buduje stronę i publikuje ją na GitHub Pages.
 
 ## Dokumentacja
 
-- 📜 [Zasady gry](docs/ZASADY.md) w wersji 0.4.1
+- 📕 [Instrukcja do druku (PDF)](Liberum%20veto%20%E2%80%93%20instrukcja.pdf): 11 stron z przykładami i listą wszystkich kart
+- 📜 [Zasady gry](docs/ZASADY.md) w wersji 0.4.1, źródło prawdy dla aplikacji
 - 🃏 [Dane wszystkich kart](docs/komponenty.json)
 - 🛠️ [Specyfikacja aplikacji](SPEC.md): uproszczenia, boty, balans i otwarte problemy w zasadach
