@@ -155,6 +155,8 @@ export type Decision =
   | { kind: 'plague'; pay: boolean }
   /** Indices into agendaOptions, in the order the king wants the laws voted on. */
   | { kind: 'agenda'; keep: number[] }
+  /** Marshal's staff: id of the law to take off the agenda, or null to leave it alone. */
+  | { kind: 'marshal'; removeId: string | null }
   | { kind: 'draft'; keepId: string }
   | { kind: 'offers'; offers: Partial<Record<HouseId, { grantId: string | null; check: number }>> }
   | { kind: 'negotiation'; speech: string; peek?: HouseId }
@@ -168,6 +170,7 @@ export type Phase =
   | 'income'
   | 'plague'
   | 'agenda'
+  | 'marshal'
   | 'draft1'
   | 'draft2'
   | 'offers'

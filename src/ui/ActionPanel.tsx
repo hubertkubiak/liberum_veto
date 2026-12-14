@@ -117,6 +117,8 @@ function Decide({ s, act }: { s: GameState; act: (d: Decision) => void }) {
       return <PlagueDecision s={s} h={h} act={act} />;
     case 'agenda':
       return <AgendaDecision s={s} act={act} />;
+    case 'marshal':
+      return <MarshalDecision s={s} act={act} />;
     case 'draft1':
     case 'draft2':
       return <DraftDecision s={s} h={h as HouseId} act={act} />;
@@ -176,6 +178,24 @@ function AgendaDecision({ s, act }: { s: GameState; act: (d: Decision) => void }
       </div>
       <button className="btn btn-primary" disabled={sel.length !== need} onClick={() => act({ kind: 'agenda', keep: sel })}>
         Wyłóż na obrady
+      </button>
+    </div>
+  );
+}
+
+function MarshalDecision({ s, act }: { s: GameState; act: (d: Decision) => void }) {
+  const [sel, setSel] = useState<string | null>(null);
+  const picked = s.agenda.find((l) => l.id === sel);
+  return (
+    <div className="decide">
+      <p className="help">{PHASE_HELP.marshal}</p>
+      <div className="choice-cards">
+        {s.agenda.map((l) => (
+          <LawCardView key={l.id} law={l} size="md" resistance={effectiveResistance(s, l)} selected={sel === l.id} onClick={() => setSel(sel === l.id ? null : l.id)} />
+        ))}
+      </div>
+      <button className="btn btn-primary" onClick={() => act({ kind: 'marshal', removeId: sel })}>
+        {picked ? `Zdejmuję z obrad: ${picked.code}` : 'Zostawiam obie ustawy'}
       </button>
     </div>
   );

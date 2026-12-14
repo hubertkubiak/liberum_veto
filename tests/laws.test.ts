@@ -75,3 +75,26 @@ describe('passed laws', () => {
     expect(s.lawDecks[1].at(-1)!.code).toBe('I.1');
   });
 });
+
+describe("marshal's staff", () => {
+  function withStaffs(sejm: number) {
+    let s = until(newGame(), 'agenda');
+    s.sejm = sejm;
+    s.magnates.potocki!.grants = [grant('Laska marszałkowska', 0)];
+    s.magnates.lubomirski!.grants = [grant('Laska marszałkowska', 1)];
+    s = step(s, { king: { kind: 'agenda', keep: [0, 1] } });
+    expect(s.phase).toBe('marshal');
+    expect(s.waitingFor).toEqual(['potocki', 'lubomirski']);
+    return step(s, { potocki: { kind: 'marshal', removeId: 'I1' }, lubomirski: { kind: 'marshal', removeId: 'I2' } });
+  }
+
+  it('removes one law per sejm, the holder closest to the king first', () => {
+    const s = withStaffs(1);
+    expect(s.agenda.map((l) => l.code)).toEqual(['I.2']);
+    expect(s.lawDecks[1].map((l) => l.code)).toEqual(['I.1', 'I.3', 'I.4', 'I.5']);
+  });
+
+  it('drops the law for good in the second sejm of an era', () => {
+    expect(withStaffs(2).lawDecks[1].map((l) => l.code)).toEqual(['I.3', 'I.4', 'I.5']);
+  });
+});

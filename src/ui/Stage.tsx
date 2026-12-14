@@ -35,7 +35,7 @@ function Board({ s, sees }: { s: GameState; sees: Sees }) {
           {s.envoy ? <EnvoyCardView envoy={s.envoy} size="md" /> : <CardBack kind="law" size="md" />}
         </div>
         <div className="board-agenda">
-          <div className="slot-label">2 ustawy na obradach</div>
+          <div className="slot-label">Ustawy na obradach</div>
           <div className="agenda-cards">
             {choosing && !sees('king') && (
               <>

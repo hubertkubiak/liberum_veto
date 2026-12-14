@@ -66,6 +66,8 @@ export function botDecide(s: GameState, role: Role): Decision | null {
       return { kind: 'plague', pay: plaguePays(s, role) };
     case 'agenda':
       return kingAgenda(s, r);
+    case 'marshal':
+      return marshal(s, role as HouseId);
     case 'draft1':
     case 'draft2':
       return draft(s, role as HouseId, r);
@@ -151,6 +153,13 @@ function kingOffers(s: GameState, r: () => number): Decision {
 }
 
 // ---------------------------------------------------------------- magnates
+
+/** Takes off the stronger law once the king's track gets close to the holder's Esteem. */
+function marshal(s: GameState, h: HouseId): Decision {
+  const strongest = [...s.agenda].sort((a, b) => b.track - a.track)[0];
+  const threat = s.king.track + strongest.track + 3 >= magnateScore(mag(s, h)).total;
+  return { kind: 'marshal', removeId: threat ? strongest.id : null };
+}
 
 function draft(s: GameState, h: HouseId, r: () => number): Decision {
   const cards = s.phase === 'draft1' ? s.draftDraw[h]! : s.draftReceived[h]!;

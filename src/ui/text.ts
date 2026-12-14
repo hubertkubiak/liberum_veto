@@ -4,6 +4,7 @@ export const PHASE_STEP: Partial<Record<Phase, number>> = {
   income: 1,
   plague: 1,
   agenda: 2,
+  marshal: 2,
   draft1: 3,
   draft2: 3,
   offers: 4,
@@ -20,6 +21,7 @@ export const PHASE_TITLE: Record<Phase, string> = {
   income: 'Dochód i poselstwo',
   plague: 'Morowe powietrze',
   agenda: 'Porządek obrad',
+  marshal: 'Laska marszałkowska',
   draft1: 'Draft kart korzyści',
   draft2: 'Draft kart korzyści',
   offers: 'Oferty króla',
@@ -42,6 +44,8 @@ export const PHASE_HELP: Record<Phase, string> = {
   plague: 'Każdy gracz płaci 2 dukaty albo rozpuszcza 1 chorągiew. Kto nie ma wyboru, traci to, co ma.',
   agenda:
     'Król ogląda 3 wierzchnie ustawy bieżącej epoki, 2 wykłada na obrady, trzecią odkłada pod stos. Każda ustawa ma opór (posłowie z puli przeciw), punkty toru, skutek natychmiastowy i trwałą dyrektywę.',
+  marshal:
+    'Posiadacz laski marszałkowskiej może raz na sejm zdjąć z obrad jedną ustawę. Wraca ona na wierzch stosu epoki, a w drugim sejmie epoki odpada z gry.',
   draft1:
     'Każdy magnat w tajemnicy dobiera 3 karty korzyści, zatrzymuje 1, a 2 podaje sąsiadowi z lewej. Obcy dwór: dużo wojska, Estyma w dół. Szlachta: mniej wojska, Estyma w górę. Mieszane: wojsko i dukaty.',
   draft2: 'Z 2 kart otrzymanych od sąsiada zatrzymujesz 1, drugą odrzucasz zakrytą. Masz teraz 2 karty na 2 sejmy tej epoki.',

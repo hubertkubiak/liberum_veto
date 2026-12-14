@@ -186,6 +186,11 @@ export function advance(state: GameState): GameState {
       break;
     case 'agenda':
       resolveAgenda(s);
+      if (marshals(s).length && s.agenda.length > 1) enter(s, 'marshal');
+      else enter(s, s.sejm % 2 === 1 ? 'draft1' : 'offers');
+      break;
+    case 'marshal':
+      resolveMarshal(s);
       enter(s, s.sejm % 2 === 1 ? 'draft1' : 'offers');
       break;
     case 'draft1':
@@ -281,6 +286,9 @@ function enter(s: GameState, phase: Phase) {
       s.waitingFor = ['king'];
       break;
     }
+    case 'marshal':
+      s.waitingFor = marshals(s);
+      break;
     case 'draft1': {
       const inUse = new Set(act.flatMap((h) => mag(s, h).played.map((c) => c.id)));
       s.benefitDeck = shuffle(
@@ -423,6 +431,25 @@ function resolveAgenda(s: GameState) {
   s.lawDecks[s.era].unshift(...rest);
   for (const r of rest) log(s, `Na wierzch stosu wraca: ${r.code} ${r.name}.`, 'info', 'king');
   log(s, `Na obradach: ${s.agenda.map((l) => `${l.code} ${l.name} (opór ${effectiveResistance(s, l)}, tor +${l.track})`).join(' oraz ')}.`, 'info', 'king');
+}
+
+/** Holders of a marshal's staff, starting from the king's left. */
+function marshals(s: GameState): HouseId[] {
+  return activeHouses(s).filter((h) => mag(s, h).grants.some((g) => g.removeLawFromAgendaOncePerSejm));
+}
+
+/** At most one law leaves the agenda per sejm; the holder closest to the king's left goes first. */
+function resolveMarshal(s: GameState) {
+  for (const h of marshals(s)) {
+    const id = decision(s, h, 'marshal')?.removeId;
+    const law = s.agenda.find((l) => l.id === id);
+    if (!law) continue;
+    s.agenda = s.agenda.filter((l) => l !== law);
+    const returns = s.sejm % 2 === 1;
+    if (returns) s.lawDecks[s.era].unshift(law);
+    log(s, `${HOUSES[h].name}: laska marszałkowska zdejmuje z obrad ${law.code} ${law.name}. ${returns ? 'Ustawa wraca na wierzch stosu.' : 'Ustawa odpada z gry.'}`, 'drama', h);
+    return;
+  }
 }
 
 function leftNeighbor(s: GameState, h: HouseId): HouseId {
