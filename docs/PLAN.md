@@ -1,9 +1,10 @@
-# Plan zmian: aplikacja → zasady v0.4.1
+# Plan zmian: aplikacja → zasady v0.4.2
 
 Cel: dostosować symulację w przeglądarce do aktualnych zasad gry.
 
 - **Źródło prawdy:** `docs/ZASADY.md` (zasady) i `docs/komponenty.json` (wszystkie karty z proponowanymi kluczami efektów).
-- **Stan wyjściowy:** commit `5e309a0` („Show the real outcome of a veto in the vote balance”).
+- **Stan wyjściowy:** etapy 1–6 są zrobione (commit `b114c48`, zasady 0.4.1). **Do zrobienia jest etap 7** na końcu pliku: zmiany 0.4.1 → 0.4.2.
+- **Sposób pracy:** jeden etap = jedna sesja = jeden commit. Po każdym etapie `npm test` przechodzi, a gra w trybie pokazowym dochodzi do końca bez wyjątków. Nie przechodź do następnego etapu bez zgody.
 
 Kody w nawiasach (np. `[Z-7]`) odsyłają do sekcji zasad, żeby łatwo było sprawdzić brzmienie:
 - Z = `docs/ZASADY.md`,
@@ -190,3 +191,70 @@ Wnioski z 13 symulacji zasad, do wykorzystania w heurystykach:
    - nowy wynik balansu z etapu 5.
 2. Teksty pomocy (`src/ui/guide.ts`, `text.ts`) i opisy kart według nowych zasad.
 3. `README.md`: wersja zasad 0.4.1.
+
+---
+
+## Etap 7. Zmiany zasad 0.4.1 → 0.4.2
+
+Wszystkie zmiany są już w `docs/ZASADY.md` (sekcje „Przebieg sejmu”, „Rokosz i zamach”, „Miejsca” oraz zakładka „Ustawy króla”) i w `docs/komponenty.json` (`setup.lawAgenda`, `setup.rokosz`). Numery linii odnoszą się do commitu `b114c48`.
+
+### 7.1 Propozycje od tronu (porządek obrad)
+
+- **Król wybiera 2 dowolne nierozpatrzone ustawy bieżącej epoki** (z ich wymaganiami) i ustala kolejność głosowania. Nie ma już stosu ani trzech wierzchnich kart.
+  - `game.ts:352–353`: `agendaOptions` to wszystkie nierozpatrzone ustawy epoki spełniające wymagania (`lawAvailable`), a nie `splice(0, 3)`.
+  - `resolveAgenda()` (ok. 504–511): niewybrane ustawy zostają w puli epoki. Kolejność w `lawDecks` przestaje mieć znaczenie (można zamienić stos na zbiór, np. `lawsLeft`).
+- Ustawa odrzucona albo zerwana wraca między nierozpatrzone i może być zaproponowana ponownie w kolejnym sejmie tej epoki (`game.ts:788`). Na koniec epoki nierozpatrzone ustawy odpadają.
+- **Laska marszałkowska:** zdjęta ustawa wraca między nierozpatrzone, a w 2. sejmie epoki odpada (`game.ts:529`).
+- **UI:** wszystkie ustawy bieżącej epoki widoczne odkryte; panel wyboru króla pokazuje je wszystkie.
+- **Bot króla** (`kingAgenda`, `bots.ts:145`): wybór z całej puli. Warto, żeby celował w łańcuchy (III.3 → III.5 → III.6) i w ustawy W przy poselstwie „Wojna na granicy”.
+
+### 7.2 Okno rokoszu
+
+- Rokosz tylko **po 4. albo po 5. sejmie**: `game.ts:293`, warunek `s.sejm >= 4 && s.sejm <= 5`. Zamach bez zmian (od 3. sejmu).
+
+### 7.3 Ogłaszanie rokoszu: jednocześnie, zakrytą kartą
+
+- Faza `rokoszDeclare`: **wszyscy aktywni magnaci decydują jednocześnie** (decyzja tak/nie). W UI są to karty „Za” (rokosz) i „Przeciw”, odkrywane naraz.
+- Każdy, kto wybrał „za”, jest inicjatorem. Zamień `ConflictInfo.initiator` na `initiators: HouseId[]` i popraw wszystkie użycia (`game.ts:845`, `970`, `standings()`, UI, kronika, boty).
+- Faza `rokoszSides` dotyczy tylko magnatów, którzy nie ogłosili rokoszu: przyłączyć się, bronić (tylko z nadaniem, −1 Estymy) albo zostać neutralnym.
+
+### 7.4 Zaangażowanie
+
+- **Przyłączeni automatycznie angażują chorągwie jawne i posłów.** W tajemnicy decydują tylko o kartach i dukatach, tak jak obrona przed zamachem.
+- **Karty obcych dworów prosto z ręki** (`committableCards()`, `rules.ts:240`) może angażować tylko inicjator, a nie każdy rokoszanin.
+
+### 7.5 Zwycięzca rokoszu
+
+- Usuń `INITIATOR_BONUS` (`data.ts:289`, `game.ts:10`, `game.ts:970`).
+- Porównanie o zwycięstwo: siła zaangażowana przez rokoszanina, a **każdy inicjator dolicza `c.poolStrength`**. Przyłączeni nie doliczają puli. Siła puli nadal liczy się raz do wyniku całego starcia (`game.ts:900–901`).
+- Remis: wyższa Estyma liczona jak na koniec gry (`magnateScore().total`, z fundacjami). Przy równej Estymie remisujący **dzielą pierwsze miejsce** (`standings` z tym samym miejscem).
+
+### 7.6 Przegrany rokosz
+
+- Odpadają **wszyscy inicjatorzy**. Przyłączeni bez zmian: amnestia, utrata zaangażowanych zasobów (ujemna Estyma kart zostaje) i −2 Estymy.
+
+### 7.7 Miejsca po wygranym rokoszu (`standings()`, `game.ts:1042`)
+
+1. zwycięzca (zwycięzcy przy dzielonym miejscu),
+2. pozostali rokoszanie i **neutralni razem**, według Estymy; przyłączeni doliczają +2 do tego porównania,
+3. **obrońcy króla**, według Estymy,
+4. obalony król.
+
+Teraz rokoszanie są według siły przed wszystkimi, a pozostali za nimi. To powodowało „rokosz całego stołu”.
+
+### 7.8 Boty (`bots.ts`)
+
+- `declaresRokosz()` (`bots.ts:425`): decyzje są jednoczesne, więc bot musi brać pod uwagę, że ogłosi też ktoś inny. Wtedy obaj ryzykują odpadnięcie. Rokosz opłaca się magnatowi z silną armią, który przegrywa na punkty. Lider w Estymie nie ogłasza.
+- `side()` (`bots.ts:436`): przyłączenie daje tylko +2 Estymy wśród pokonanych i chroni przed spadkiem na dół. Wygrać przyłączonemu bardzo trudno (brak puli i kart z ręki). Lider zostaje neutralny albo broni. Obrona jest zakładem: przy wygranym rokoszu obrońca spada za neutralnych.
+- **Zamach, poprawka niezależna od zasad** (`declaresZamach()`, `bots.ts:450`): gdy król według jawnych szacunków jest ostatni na punkty, zamach nic go nie kosztuje. Przegrany zamach to też ostatnie miejsce. Bot powinien wtedy ogłosić zamach także przy niskiej szansie. W pomiarze 400 gier na `b114c48` król kończył ostatni w 23% gier, a zamachu nie ogłosił ani razu.
+
+### Kryteria (testy)
+
+- W 2. sejmie epoki król może wybrać ustawę nr 6 tej epoki. III.5 przyjęta w 5. sejmie pozwala wybrać III.6 w 6. sejmie.
+- Ustawa odrzucona w 1. sejmie epoki może wrócić w 2.
+- Rokosz nie jest możliwy po 3. sejmie.
+- Dwóch magnatów ogłaszających jednocześnie zostaje współinicjatorami. Przy przegranej obaj odpadają.
+- Przyłączony nie może zaangażować karty obcego dworu z ręki. Inicjator może.
+- Zwycięzca: inicjator z 15 siły i pulą 4 wygrywa z przyłączonym z 18. Przyłączony z 20 wygrywa.
+- Po wygranym rokoszu neutralny z Estymą 12 jest przed przyłączonym z 9 (9 + 2 = 11), a obrońca z Estymą 15 jest za nimi oboma.
+- Pomiar 200 (najlepiej 400) gier: odsetek rokoszy (było 14%, z czego 86% udanych), sejm, po którym wybuchają, liczba przyłączonych, ile razy wystąpił zamach i ile zamachów wygrał król, wygrane króla, odsetek ostatnich sejmów zerwanych (było 44%). Wyniki wpisz do `SPEC.md`.

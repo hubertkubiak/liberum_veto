@@ -1,5 +1,5 @@
 {
-  "version": "0.4.1",
+  "version": "0.4.2",
   "note": "Źródło prawdy dla zasad: docs/ZASADY.md. Pola 'effects'/'immediate'/'directive' to proponowane klucze dla silnika; teksty to brzmienie kart.",
   "setup": {
     "totalDeputies": 100,
@@ -66,7 +66,42 @@
     "lawsPerSejm": 2,
     "sejms": 6,
     "eras": 3,
-    "lawDeckOrder": "by code, lowest on top, not shuffled"
+    "lawAgenda": "king picks any 2 unconsidered laws of the current era (requirements apply) and sets the voting order; a failed or broken law may be proposed again in the same era; unconsidered laws are discarded at era end",
+    "rokosz": {
+      "afterSejms": [
+        4,
+        5
+      ],
+      "oncePerGame": true,
+      "declaration": "simultaneous hidden card: 'za' = declare, 'przeciw' = not; every declarer is a (co-)initiator",
+      "sidesForOthers": [
+        "join",
+        "defend",
+        "neutral"
+      ],
+      "defendRequiresGrant": true,
+      "defenderEsteem": -1,
+      "joinerAutoCommit": [
+        "openBanners",
+        "deputies"
+      ],
+      "handForeignCardsOnlyForInitiators": true,
+      "winner": "largest committed strength; each initiator adds pool strength in this comparison",
+      "winnerTieBreak": [
+        "esteemWithFoundations",
+        "sharedFirstPlace"
+      ],
+      "placementsAfterWin": [
+        "winner",
+        "other rebels and neutrals by esteem (joiners +2)",
+        "king's defenders by esteem",
+        "deposed king"
+      ],
+      "onLoss": {
+        "initiators": "all eliminated",
+        "joiners": "lose committed cards (positive esteem), spent ducats, half of committed open banners; -2 esteem"
+      }
+    }
   },
   "houses": [
     {
@@ -630,7 +665,7 @@
       "esteem": -2,
       "reserve": 0,
       "bannersOnly": null,
-      "committableFromHandInRokosz": true
+      "committableFromHandInRokosz": "initiatorsOnly"
     },
     {
       "code": "O2",
@@ -640,7 +675,7 @@
       "esteem": -1,
       "reserve": 0,
       "bannersOnly": null,
-      "committableFromHandInRokosz": true
+      "committableFromHandInRokosz": "initiatorsOnly"
     },
     {
       "code": "O3",
@@ -650,7 +685,7 @@
       "esteem": -2,
       "reserve": 4,
       "bannersOnly": null,
-      "committableFromHandInRokosz": true
+      "committableFromHandInRokosz": "initiatorsOnly"
     },
     {
       "code": "O4",
@@ -660,7 +695,7 @@
       "esteem": -1,
       "reserve": 6,
       "bannersOnly": null,
-      "committableFromHandInRokosz": true
+      "committableFromHandInRokosz": "initiatorsOnly"
     },
     {
       "code": "O5",
@@ -670,7 +705,7 @@
       "esteem": -3,
       "reserve": 0,
       "bannersOnly": "rokosz",
-      "committableFromHandInRokosz": true
+      "committableFromHandInRokosz": "initiatorsOnly"
     },
     {
       "code": "S1",
