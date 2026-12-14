@@ -1,4 +1,5 @@
 import { HOUSES } from '../engine/data';
+import { conflictCtx } from '../engine/game';
 import { hashSeed, makeRand } from '../engine/rng';
 import {
   activeHouses,
@@ -12,40 +13,46 @@ import {
   mag,
   magnateScore,
   maxMuster,
-  strength,
+  militaryTitlesActive,
   poolStrength,
   protection,
+  publicEsteem,
   sejmBroken,
+  strength,
+  upkeep,
+  vetoBanned,
   vetoCost,
   vetoEsteem,
   votedForAll,
   voteWeight,
   type StrengthCtx,
 } from '../engine/rules';
-import type {
-  BenefitCard,
-  Commitment,
-  Decision,
-  GameState,
-  GrantCard,
-  HouseId,
-  MagnateState,
-  Role,
-} from '../engine/types';
+import type { BenefitCard, Commitment, Decision, GameState, GrantCard, HouseId, LawCard, MagnateState, Role } from '../engine/types';
 
-/** Rough value of a benefit card for its owner (in Esteem-equivalents). */
+// Bots use their own full state, but only public information about everybody else:
+// tokens, grants, banners, deputies, the king's treasury and the number of face-down cards.
+
+const SEJMS = 6;
+const DUCATS_PER_ESTEEM = 4;
+
+/** Chance that a magnate supports a law, as seen by somebody who cannot read his mind. */
+const SUPPORT_GUESS = 0.35;
+
+/** Value of a benefit card for its owner, in Esteem. Banners give no points, only options. */
 export function cardValue(c: BenefitCard): number {
-  return c.esteem * 1.5 + c.banners * 0.3 + c.reserve * 0.25;
+  return c.esteem + c.reserve / DUCATS_PER_ESTEEM + c.banners * (c.bannersOnly ? 0.05 : 0.12);
 }
 
-export function grantValue(g: GrantCard): number {
+/** Value of a grant for a magnate, in Esteem; steady income counts for the sejms still to come. */
+export function grantValue(g: GrantCard, sejmsLeft: number): number {
   return (
-    g.esteem * 1.5 +
-    g.deputies * 0.35 +
-    g.banners * 0.3 +
-    (g.incomePerSejm ?? 0) * 0.75 +
-    (g.conflictStrength ?? 0) * 0.4 +
-    (g.militaryVoteBonus ?? 0) * 0.1
+    g.esteem +
+    (((g.incomePerSejm ?? 0) + (g.takesKingDucatsPerSejm ?? 0)) * sejmsLeft) / DUCATS_PER_ESTEEM +
+    g.deputies * 0.1 +
+    g.banners * 0.15 +
+    (g.conflictStrength ?? 0) * 0.15 +
+    (g.militaryVoteBonus || g.decidesVoteTies || g.removeLawFromAgendaOncePerSejm ? 0.3 : 0) +
+    (g.cancelVetoCostOnce ? 0.6 : 0)
   );
 }
 
@@ -53,9 +60,9 @@ function pick<T>(arr: T[], r: () => number): T {
   return arr[Math.floor(r() * arr.length)];
 }
 
-/** Public estimate of a magnate's esteem (what a rival can guess). */
+/** Public estimate of a rival's Esteem: tokens, grants and half a point per face-down card. */
 function guessEsteem(m: MagnateState): number {
-  return 3 + m.esteemTokens + m.grants.reduce((a, g) => a + g.esteem, 0) + m.played.length * 0.5 + 2;
+  return publicEsteem(m) + m.played.length * 0.5;
 }
 
 function bestRivalEsteem(s: GameState, exclude?: HouseId): number {
@@ -89,15 +96,16 @@ export function botDecide(s: GameState, role: Role): Decision | null {
       return veto(s, role as HouseId, r);
     case 'cards':
       return chooseCard(s, role as HouseId);
+    case 'rokoszDeclare':
+      return { kind: 'declare', declare: declaresRokosz(s, role as HouseId, r) };
+    case 'zamachDeclare':
+      return { kind: 'declare', declare: declaresZamach(s) };
+    case 'rokoszSides':
+      return side(s, role as HouseId);
+    case 'conflictCommit':
+      return commit(s, role);
     case 'muster':
       return muster(s, role, r);
-    case 'rokoszDeclare':
-    case 'zamachDeclare':
-      return declare(s, role, r);
-    case 'rokoszSides':
-      return side(s, role as HouseId, r);
-    case 'conflictCommit':
-      return commit(s, role, r);
     default:
       return null;
   }
@@ -110,59 +118,98 @@ function plaguePays(s: GameState, role: Role): boolean {
   return s.traits[role]!.boldness > 0.6 && m.ducats >= 4;
 }
 
-// ---------------------------------------------------------------- king
-
-function kingAgenda(s: GameState, r: () => number): Decision {
-  const scored = s.agendaOptions
-    .map((l, i) => ({ l, i, v: l.track * 1.2 - effectiveResistance(s, l) * 0.25 + r() * 0.8 }))
-    .filter((x) => lawAvailable(s, x.l));
-  scored.sort((a, b) => b.v - a.v);
-  return { kind: 'agenda', keep: scored.slice(0, 2).map((x) => x.i) };
+/** Chance that a law passes, given the chance of support for some magnates and a guess for the rest. */
+function passChance(s: GameState, law: LawCard, support: Partial<Record<HouseId, number>> = {}): number {
+  const act = activeHouses(s);
+  const need = effectiveResistance(s, law) - s.king.deputies;
+  let chance = 0;
+  for (let mask = 0; mask < 1 << act.length; mask++) {
+    let p = 1;
+    let margin = -need;
+    act.forEach((h, i) => {
+      const yes = Boolean(mask & (1 << i));
+      const za = support[h] ?? SUPPORT_GUESS;
+      p *= yes ? za : 1 - za;
+      margin += yes ? voteWeight(s, h, law) : -voteWeight(s, h, law);
+    });
+    if (margin > 0) chance += p;
+  }
+  return chance;
 }
 
+// ---------------------------------------------------------------- king
+
+/** Prefers laws with a good expected gain and avoids tempting vetoers with an important reform. */
+function kingAgenda(s: GameState, r: () => number): Decision {
+  const cheapVeto = !vetoBanned(s) && activeHouses(s).some((h) => vetoCost(s, h) <= 5 && mag(s, h).deputies > 0);
+  const scored = s.agendaOptions
+    .map((l, i) => {
+      const chance = passChance(s, l);
+      const praise = l.resistance >= 12 && cheapVeto ? 2.4 : 0;
+      const army = (l.immediate.kingBanners ?? 0) * 0.15 + (l.directive.kingConflictStrength ?? 0) * 0.1;
+      return { l, i, chance, v: (l.track + 1 + army) * (0.35 + chance) - praise + r() * 0.5 };
+    })
+    .filter((x) => lawAvailable(s, x.l));
+  scored.sort((a, b) => b.v - a.v);
+  // The easier law goes first: a won vote keeps the supporters' offers alive for the second one.
+  const chosen = scored.slice(0, 2).sort((a, b) => b.chance - a.chance);
+  return { kind: 'agenda', keep: chosen.map((x) => x.i) };
+}
+
+/** King's guess whether a magnate takes an offer worth `value` Esteem instead of playing a card. */
+function acceptChance(m: MagnateState, value: number): number {
+  const alternative = 1 + (m.blockBonusThisEra ? 0 : 0.8);
+  return 1 / (1 + Math.exp(-2 * (value - alternative)));
+}
+
+/**
+ * Tries every group of magnates to pay well and keeps the one with the best expected result:
+ * track gained minus the points handed out, which hurt most in the Esteem leader's hands.
+ */
 function kingOffers(s: GameState, r: () => number): Decision {
   const act = activeHouses(s);
-  const t = s.traits.king!;
-  // Swing value: magnates with many votes (and Potocki on military laws) are worth buying.
-  const swing = act
-    .map((h) => ({
-      h,
-      w: Math.max(...s.agenda.map((l) => voteWeight(s, h, l))) + r() * 6,
-    }))
-    .sort((a, b) => b.w - a.w);
-  const grants = [...s.king.grantHand].sort((a, b) => grantValue(b) - grantValue(a));
-  const budget = Math.max(0, s.king.ducats - 2);
-  const checks = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
-  const offers: Record<string, { grantId: string | null; check: number }> = {};
-  const targets = Math.min(act.length, 1 + Math.round(t.greed * 1.5));
-  let spent = 0;
-  const used = new Set<number>();
-  // Targets get grants and solid checks; the rest get small checks (or bluff screens).
-  const plan = swing.map((x, idx) => {
-    const target = idx < targets;
-    const ideal = target ? 4 + Math.round(r() * 5) : Math.round(r() * 3);
-    return { h: x.h, target, ideal };
-  });
-  // Grants hand over the king's own banners: never promise more than he has.
-  let banners = s.king.banners;
-  const take = (from: GrantCard[]) => {
-    const i = from.findIndex((g) => g.banners <= banners);
-    if (i < 0) return null;
-    const g = from[i];
-    grants.splice(grants.indexOf(g), 1);
-    banners -= g.banners;
-    return g;
-  };
-  for (const p of plan) {
-    let check = checks.filter((c) => !used.has(c) && c <= p.ideal && spent + c <= budget)[0];
-    if (check === undefined) check = [...checks].reverse().find((c) => !used.has(c) && spent + c <= budget) ?? 0;
-    if (used.has(check)) check = [...checks].reverse().find((c) => !used.has(c))!;
-    used.add(check);
-    spent += check;
-    const grant = p.target ? take(grants) : grants.length > 3 && r() < 0.4 ? take([...grants].reverse()) : null;
-    offers[p.h] = { grantId: grant?.id ?? null, check };
+  const left = SEJMS - s.sejm;
+  const leader = [...act].sort((a, b) => guessEsteem(mag(s, b)) - guessEsteem(mag(s, a)))[0];
+  // Some offers always come back, so the whole treasury can be on the table; checks stay covered.
+  const purse = s.king.ducats;
+
+  let best = { score: -Infinity, offers: {} as Record<string, { grantId: string | null; check: number }> };
+  for (let mask = 1; mask < 1 << act.length; mask++) {
+    const targets = act.filter((_, i) => mask & (1 << i));
+    const order = [...targets, ...act.filter((h) => !targets.includes(h))];
+    const grants = [...s.king.grantHand];
+    const used = new Set<number>();
+    let banners = s.king.banners;
+    let spent = 0;
+    const share = Math.floor(purse / targets.length);
+    const offers: typeof best.offers = {};
+    const support: Partial<Record<HouseId, number>> = {};
+    let price = 0;
+    for (const h of order) {
+      const target = targets.includes(h);
+      // Points cost nothing to give, except to the leader; banners leave the king's own army.
+      const worth = (g: GrantCard) => grantValue(g, left) - g.esteem * (h === leader ? 1.5 : 0.5) - g.banners * 0.12;
+      const grant = grants.filter((g) => g.banners <= banners).sort((a, b) => worth(b) - worth(a))[0];
+      if (grant) {
+        grants.splice(grants.indexOf(grant), 1);
+        banners -= grant.banners;
+      }
+      const ideal = target ? Math.min(10, share) : Math.round(r() * 2);
+      let check = ideal;
+      while (check > 0 && (used.has(check) || spent + check > purse)) check--;
+      while (used.has(check)) check++;
+      used.add(check);
+      spent += check;
+      offers[h] = { grantId: grant?.id ?? null, check };
+      const value = check / DUCATS_PER_ESTEEM + (grant ? grantValue(grant, left) : 0);
+      support[h] = acceptChance(mag(s, h), value);
+      price += support[h]! * (check / DUCATS_PER_ESTEEM + (grant?.esteem ?? 0)) * (h === leader ? 0.6 : 0.25);
+    }
+    const gain = s.agenda.reduce((a, l) => a + passChance(s, l, support) * (l.track + 0.5), 0);
+    const score = gain - price + r() * 0.3;
+    if (score > best.score) best = { score, offers };
   }
-  return { kind: 'offers', offers };
+  return { kind: 'offers', offers: best.offers };
 }
 
 // ---------------------------------------------------------------- magnates
@@ -177,101 +224,130 @@ function marshal(s: GameState, h: HouseId): Decision {
 function draft(s: GameState, h: HouseId, r: () => number): Decision {
   const cards = s.phase === 'draft1' ? s.draftDraw[h]! : s.draftReceived[h]!;
   const t = s.traits[h]!;
-  const scored = cards.map((c) => ({
-    c,
-    v: cardValue(c) + (c.faction === 'foreign' ? t.boldness * 1.2 : 0) + r() * 0.6,
-  }));
+  // Foreign support matters most to bold magnates while a rokosz is still possible.
+  const rebel = !s.rokoszUsed && s.era >= 2 ? t.boldness * 0.35 : t.boldness * 0.1;
+  const scored = cards.map((c) => ({ c, v: cardValue(c) + (c.committableFromHandInRokosz ? c.banners * rebel : 0) + r() * 0.5 }));
   scored.sort((a, b) => b.v - a.v);
   return { kind: 'draft', keepId: scored[0].c.id };
 }
 
-/** Bot's plan for this sejm, computed deterministically so speech and vote can share it. */
+/** Would a foreign card in hand rather wait for a rokosz than be given up now? */
+function savesForRokosz(s: GameState, h: HouseId, c: BenefitCard): boolean {
+  return Boolean(c.committableFromHandInRokosz) && c.banners >= 3 && !s.rokoszUsed && s.sejm >= 2 && s.sejm <= 4 && s.traits[h]!.boldness > 0.65;
+}
+
+/** The bot's plan for this sejm, deterministic so that speech and votes agree. */
 function magnatePlan(s: GameState, h: HouseId) {
   const m = mag(s, h);
   const t = s.traits[h]!;
   const r = makeRand(hashSeed(s.seed, s.sejm, 'plan', h));
+  const noise = (r() - 0.5) * 1.2;
+  const left = SEJMS - s.sejm;
+
+  const voted = s.ballots.length;
+  const open = s.agenda.slice(voted);
+  const passedTrack = s.agenda.filter((_, i) => s.ballots[i]?.passed).reduce((a, l) => a + l.track, 0);
+  const track = (yes: boolean) => {
+    const chances = open.map((l) => passChance(s, l, { [h]: yes ? 1 : 0 }));
+    const any = passedTrack ? 1 : 1 - chances.reduce((a, c) => a * (1 - c), 1);
+    return { chances, gain: passedTrack + open.reduce((a, l, i) => a + l.track * chances[i], 0) + any };
+  };
+  const withMe = track(true);
+  const without = track(false);
+
+  // How much each point of the king's track hurts. Blocking helps every rival as well,
+  // so it is worth its full price only when the king is about to lead.
+  const best = Math.max(magnateScore(m).total, bestRivalEsteem(s, h));
+  const kingThreat = (s.king.track + withMe.gain + left * 2 - (best + left * 1.3)) / 4;
+  const weight = Math.max(0.05, Math.min(0.5, 0.12 + kingThreat * 0.2));
+
+  // Offer already gone: only the law itself matters, and every passed law helps the king.
+  if (!votedForAll(s, h)) return { accept: false, kingThreat };
+
   const offer = s.offers[h];
+  const offerValue = offer ? offer.check / DUCATS_PER_ESTEEM + (offer.grant ? grantValue(offer.grant, left) : 0) : 0;
   const hand = [...m.hand].sort((a, b) => cardValue(a) - cardValue(b));
   const worst = hand[0];
-  const best = hand[hand.length - 1];
+  const top = hand[hand.length - 1];
+  const discardCost = worst && savesForRokosz(s, h, worst) ? 0.8 : 0;
+  // With two cards in hand the better one can still be played next sejm.
+  const playGain = top ? cardValue(top) * (hand.length > 1 ? 0.6 : 1) : 0;
+  const blockChance = Math.max(0, ...without.chances.map((c) => 1 - c));
+  const bonus = m.blockBonusThisEra ? 0 : blockChance;
 
-  const offerValue = offer ? offer.check * 0.3 + (offer.grant ? grantValue(offer.grant) : 0) : 0;
-  const acceptCost = worst ? Math.max(0, cardValue(worst)) : 0;
-  const rejectGain = best ? Math.max(0, cardValue(best)) * 0.4 : 0;
+  const acceptValue = offerValue - discardCost - (withMe.gain - without.gain) * weight + (t.greed - 0.5) * 0.8 + noise;
+  const rejectValue = playGain + bonus - blockChance * 0.1;
 
-  // How dangerous is the king? Compare his track (+ laws on the table) to the best esteem.
-  const lawTrack = s.agenda.reduce((a, l) => a + l.track, 0);
-  const myEsteem = magnateScore(m).total;
-  const kingThreat = (s.king.track + lawTrack + 1 - Math.max(myEsteem, bestRivalEsteem(s, h))) / 4;
-
-  // Would the laws fail without me? Estimate others blocking (free-riding).
-  const others = activeHouses(s).filter((x) => x !== h);
-  const blockChance = s.agenda.map((l) => {
-    const resistance = effectiveResistance(s, l);
-    const mine = voteWeight(s, h, l);
-    const othersAgainst = others.reduce((a, x) => a + voteWeight(s, x, l), 0) * 0.65;
-    const za = s.king.deputies + others.reduce((a, x) => a + voteWeight(s, x, l), 0) * 0.35;
-    return za + mine > othersAgainst + resistance ? 0.4 : 0.85;
+  // Alone with the king able to pass a law that puts him ahead: never be the one who crowns him.
+  const pivotal = open.some((l) => {
+    const others = activeHouses(s).filter((x) => x !== h);
+    const alone = s.king.deputies + voteWeight(s, h, l) > others.reduce((a, x) => a + voteWeight(s, x, l), 0) + effectiveResistance(s, l);
+    return alone && s.king.track + passedTrack + l.track + 1 > best + offerValue;
   });
-  const blockBonus = Math.max(...blockChance) * 1.0;
-
-  const acceptScore = offerValue - acceptCost + t.greed * 0.8 + (r() - 0.5) * 1.5;
-  const rejectScore = rejectGain + blockBonus + Math.max(0, kingThreat) * 1.2 + (1 - t.greed) * 0.6;
-  const accept = acceptScore > rejectScore;
-
-  return { accept, kingThreat };
+  return { accept: !pivotal && acceptValue > rejectValue, kingThreat };
 }
 
 /** The chancellor lets a tied law pass only while the king is no danger to him. */
 function tieBreak(s: GameState, h: HouseId): Decision {
   const law = s.agenda[s.voteIndex];
-  return { kind: 'tieBreak', pass: votedForAll(s, h) && s.king.track + law.track < magnateScore(mag(s, h)).total };
-}
-
-/** How far ahead of the best opponent the magnate ends this sejm, with or without his veto. */
-function leadAfter(s: GameState, h: HouseId, vetoed: boolean): number {
-  const score = (x: HouseId) => {
-    const m = mag(s, x);
-    const own = x === h;
-    let v = own ? magnateScore(m).total : guessEsteem(m);
-    const accepts = votedForAll(s, x);
-    if (vetoed) {
-      if (own) v += vetoEsteem(s) - (protection(m) ? 0 : vetoCost(s, h) / 4) + bestPlay(m.hand, accepts);
-      return v;
-    }
-    if (accepts) {
-      // Rival offers are secret: assume an average one.
-      const o = own ? s.offers[x] : undefined;
-      return v + (own ? (o?.grant?.esteem ?? 0) + (o?.check ?? 0) / 4 : 1.2);
-    }
-    return v + (own ? bestPlay(m.hand, false) : 0.5) + (blockedLaw(s, x) && !m.blockBonusThisEra ? 1 : 0);
-  };
-  const passed = s.agenda.filter((_, i) => s.ballots[i].passed);
-  const gain = vetoed || !passed.length ? 0 : passed.reduce((a, l) => a + l.track, 1);
-  const rivals = activeHouses(s).filter((x) => x !== h).map(score);
-  return score(h) - Math.max(s.king.track + gain, ...rivals);
+  return { kind: 'tieBreak', pass: votedForAll(s, h) && s.king.track + law.track + 1 < magnateScore(mag(s, h)).total };
 }
 
 /** Esteem from the best card to play; after a vetoed acceptance the card may be discarded instead. */
 function bestPlay(hand: BenefitCard[], mayDiscard: boolean): number {
   if (!hand.length) return 0;
-  const best = Math.max(...hand.map((c) => c.esteem + c.reserve / 4));
+  const best = Math.max(...hand.map((c) => c.esteem + c.reserve / DUCATS_PER_ESTEEM));
   return mayDiscard ? Math.max(0, best) : best;
 }
 
+/** Own Esteem and the strongest opponent's score after this sejm, with or without a veto. */
+function outlook(s: GameState, h: HouseId, vetoed: boolean): { mine: number; top: number } {
+  const m = mag(s, h);
+  const accepts = votedForAll(s, h);
+  let mine = magnateScore(m).total;
+  if (vetoed) mine += vetoEsteem(s) - (protection(m) ? 0 : vetoCost(s, h) / DUCATS_PER_ESTEEM) + bestPlay(m.hand, accepts);
+  else if (accepts) mine += (s.offers[h]?.grant?.esteem ?? 0) + (s.offers[h]?.check ?? 0) / DUCATS_PER_ESTEEM;
+  else mine += bestPlay(m.hand, false) + (blockedLaw(s, h) && !m.blockBonusThisEra ? 1 : 0);
+
+  const rivals = activeHouses(s)
+    .filter((x) => x !== h)
+    .map((x) => {
+      const v = guessEsteem(mag(s, x));
+      if (vetoed) return v + 0.4;
+      // Offers are secret: assume an average one, unless the Czartoryscy have seen it.
+      const seen = h === 'czartoryski' && s.peeks.czartoryski === x ? s.offers[x] : undefined;
+      if (votedForAll(s, x)) return v + (seen ? (seen.grant?.esteem ?? 0) + seen.check / DUCATS_PER_ESTEEM : 1.4);
+      return v + 0.4 + (blockedLaw(s, x) && !mag(s, x).blockBonusThisEra ? 1 : 0);
+    });
+  const passed = s.agenda.filter((_, i) => s.ballots[i].passed);
+  const gain = vetoed || !passed.length ? 0 : passed.reduce((a, l) => a + l.track, 1);
+  return { mine, top: Math.max(s.king.track + gain, ...rivals) };
+}
+
+/** Breaks the sejm when the opponents' loss outweighs the cost in ducats, deputies and Esteem. */
 function veto(s: GameState, h: HouseId, r: () => number): Decision {
-  const gain = leadAfter(s, h, true) - leadAfter(s, h, false);
-  const need = 0.6 + (1 - s.traits[h]!.boldness) * 1.2 + r() * 0.5;
+  const now = outlook(s, h, false);
+  const broken = outlook(s, h, true);
+  // A magnate who stays far behind either way gains little from hurting the leader.
+  const relevant = broken.mine >= broken.top - 1.5 ? 1 : 0.35;
+  const gain = (broken.mine - broken.top - (now.mine - now.top)) * relevant;
+  let need = 1 + (1 - s.traits[h]!.boldness) * 1.3 + r() * 0.5;
+  // A lead that survives the sejm is not worth a fight; losing at the very end is.
+  if (now.mine > now.top + 1) need += 1.5;
+  if (s.sejm === SEJMS && now.mine < now.top && broken.mine >= broken.top) need -= 0.5;
+  // In the last sejm somebody who takes the offer hopes that another magnate will do it.
+  if (s.sejm === SEJMS && votedForAll(s, h)) need += 1;
   return { kind: 'veto', veto: gain > need, useProtection: true };
 }
 
 function chooseCard(s: GameState, h: HouseId): Decision {
   const hand = [...mag(s, h).hand].sort((a, b) => cardValue(a) - cardValue(b));
-  const worst = hand[0];
   const best = hand[hand.length - 1];
+  // Foreign support waiting for a rokosz is the last card to give up.
+  const spare = hand.find((c) => !savesForRokosz(s, h, c)) ?? hand[0];
   if (!votedForAll(s, h)) return { kind: 'card', cardId: best.id, discard: false };
-  if (!sejmBroken(s)) return { kind: 'card', cardId: worst.id, discard: true };
-  return cardValue(best) > 0 ? { kind: 'card', cardId: best.id, discard: false } : { kind: 'card', cardId: worst.id, discard: true };
+  if (!sejmBroken(s) || cardValue(best) <= 0) return { kind: 'card', cardId: spare.id, discard: true };
+  return { kind: 'card', cardId: best.id, discard: false };
 }
 
 const MAG_LINES_BLOCK = [
@@ -316,109 +392,123 @@ function negotiate(s: GameState, role: Role, r: () => number): Decision {
   return { kind: 'negotiation', speech, peek };
 }
 
-function muster(s: GameState, role: Role, r: () => number): Decision {
-  const t = s.traits[role]!;
-  if (role === 'king') {
-    // Deterrence: keep the king's strength above the strongest possible rebel.
-    const kingNow = strength(s, 'king', fullCommit(s, 'king', {})).total;
-    const threat = s.sejm >= 2
-      ? Math.max(...activeHouses(s).map((h) => strength(s, h, fullCommit(s, h, { rokoszanin: true }), { rokoszanin: true }).total + mag(s, h).hand.length * 2))
-      : 0;
-    const deficit = Math.max(0, threat - kingNow + 2);
-    const reserve = s.sejm >= 5 ? 4 : 8;
-    const spare = Math.max(0, s.king.ducats - reserve);
-    const wantsWar = s.sejm >= 3 && t.boldness > 0.6;
-    const want = wantsWar ? maxMuster(s, 'king', spare) : Math.max(deficit, s.era >= 2 ? Math.floor(maxMuster(s, 'king', spare) * 0.4) : 0);
-    return { kind: 'muster', buy: Math.min(want, maxMuster(s, 'king', s.king.ducats - 2)) };
-  }
-  const m = mag(s, role);
-  // Arm when the king arms; otherwise save ducats for foundations.
-  const kingArmy = s.king.banners;
-  const myArmy = m.banners;
-  const threatened = s.sejm >= 2 && kingArmy > myArmy * 2 + 4;
-  const budget = threatened ? (m.ducats - 4) * (0.3 + t.boldness * 0.4) : t.boldness > 0.75 && r() < 0.3 ? 3 : 0;
-  return { kind: 'muster', buy: maxMuster(s, role, Math.max(0, Math.floor(budget))) };
-}
+// ---------------------------------------------------------------- army and conflicts
 
 function fullCommit(s: GameState, role: Role, ctx: StrengthCtx): Commitment {
   if (role === 'king') return { banners: s.king.banners, cardIds: [], ducats: s.king.ducats };
   const m = mag(s, role);
-  return {
-    banners: m.banners,
-    cardIds: committableCards(m, ctx).filter((p) => cardBanners(p, ctx) > 0).map((p) => p.id),
-    ducats: m.ducats,
-  };
+  const cards = committableCards(m, ctx).filter((c) => cardBanners(c, ctx) > 0 || c.reserve > 0);
+  return { banners: m.banners, cardIds: cards.map((c) => c.id), ducats: m.ducats };
 }
 
-/** Rough public estimate of a magnate's maximum defensive strength. */
-function estMagnateStrength(s: GameState, h: HouseId, defending: boolean): number {
+const ownStrength = (s: GameState, role: Role, ctx: StrengthCtx = {}) => strength(s, role, fullCommit(s, role, ctx), ctx).total;
+
+/** Strength everybody can see on the table. */
+function openStrength(s: GameState, h: HouseId, deputiesPer: number): number {
   const m = mag(s, h);
-  return m.banners + m.played.length * 2.5 * (defending ? 1 : 0.8) + Math.floor(m.deputies / 5) + 2 +
-    (m.grants.some((g) => g.conflictStrength) ? 2 : 0);
+  const mace = militaryTitlesActive(s) ? m.grants.reduce((a, g) => a + (g.conflictStrength ?? 0), 0) : 0;
+  return m.banners + Math.floor(m.deputies / deputiesPer) + mace;
 }
 
-function declare(s: GameState, role: Role, r: () => number): Decision {
-  const t = s.traits[role]!;
-  const act = activeHouses(s);
-  if (role === 'king') {
-    const mine = strength(s, 'king', fullCommit(s, 'king', {})).total;
-    // Magnates won't all commit everything — assume ~70%.
-    const theirs = act.reduce((a, h) => a + estMagnateStrength(s, h, true), 0) * 0.7;
-    const chance = attackChance(Math.round(mine - theirs));
-    const best = Math.max(...act.map((h) => guessEsteem(mag(s, h))));
-    const losing = s.sejm === 6 && s.king.track <= best;
-    const need = losing ? 0.35 : 0.72 - t.boldness * 0.15;
-    return { kind: 'declare', declare: chance >= need && r() < 0.85 };
-  }
-  const h = role as HouseId;
-  const mine = strength(s, h, fullCommit(s, h, { rokoszanin: true }), { rokoszanin: true }).total + poolStrength(s);
-  const king = strength(s, 'king', fullCommit(s, 'king', {})).total;
-  const courtiers = act.filter((x) => x !== h && isCourtier(mag(s, x)));
-  const defenders = king + courtiers.reduce((a, x) => a + estMagnateStrength(s, x, true), 0) * 0.3;
-  const chance = attackChance(Math.round(mine - defenders));
-  // Last chance for a rokosz: a magnate trailing the king may gamble.
-  const trailing = s.sejm === 5 && s.king.track > magnateScore(mag(s, h)).total + 2;
-  if (trailing && chance >= 0.3 && r() < 0.35 + t.boldness * 0.3) return { kind: 'declare', declare: true };
-  return { kind: 'declare', declare: chance >= 0.62 - t.boldness * 0.1 && r() < 0.6 };
+/** Public guess of a magnate's strength: what is visible, face-down cards and a purse of unknown size. */
+function guessStrength(s: GameState, h: HouseId, rebel: boolean): number {
+  const m = mag(s, h);
+  return openStrength(s, h, rebel ? 3 : 5) + m.played.length * 1.5 + (rebel ? m.hand.length : 0) + 2;
 }
 
-function side(s: GameState, h: HouseId, r: () => number): Decision {
-  const c = s.conflict!;
-  const init = c.initiator as HouseId;
-  const mine = strength(s, h, fullCommit(s, h, { rokoszanin: true }), { rokoszanin: true }).total;
-  const initStr = strength(s, init, fullCommit(s, init, { rokoszanin: true }), { rokoszanin: true }).total + poolStrength(s);
-  const king = strength(s, 'king', fullCommit(s, 'king', {})).total;
-  const chance = attackChance(Math.round(initStr + mine - king));
-  if (mine > initStr && chance > 0.55) return { kind: 'side', side: 'join' };
-  // A successful rokosz ends the game with the initiator winning: courtiers may defend.
-  if (isCourtier(mag(s, h)) && attackChance(Math.round(initStr - king)) > 0.5 && r() < 0.6) {
-    return { kind: 'side', side: 'defend' };
-  }
+/** Best result on points a magnate can still expect, compared with the strongest opponent. */
+function pointsLead(s: GameState, h: HouseId): number {
+  const left = SEJMS - s.sejm;
+  return magnateScore(mag(s, h)).total - Math.max(s.king.track + left * 0.7, bestRivalEsteem(s, h));
+}
+
+function declaresRokosz(s: GameState, h: HouseId, r: () => number): boolean {
+  const t = s.traits[h]!;
+  const courtiers = activeHouses(s).filter((x) => x !== h && isCourtier(mag(s, x)));
+  const help = courtiers.reduce((a, x) => a + guessStrength(s, x, false), 0) * 0.25;
+  const chance = attackChance(Math.round(ownStrength(s, h, { rokoszanin: true }) + poolStrength(s) - ownStrength(s, 'king') - help));
+  // A leader on points has much to lose, a trailing magnate very little.
+  const lead = pointsLead(s, h);
+  const need = lead >= 0 ? 0.95 : 0.8 + Math.max(-3, lead) * 0.08 - t.boldness * 0.15;
+  return chance >= need && r() < 0.75;
+}
+
+function side(s: GameState, h: HouseId): Decision {
+  const init = s.conflict!.initiator as HouseId;
+  const king = ownStrength(s, 'king');
+  const rebels = guessStrength(s, init, true) + poolStrength(s);
+  const mine = ownStrength(s, h, { rokoszanin: true });
+  const lead = pointsLead(s, h);
+  const withMe = attackChance(Math.round(rebels + mine - king));
+  // Behind the winning rebel there is still second place: better than a lost count of points.
+  if (lead < 0 && withMe > 0.45) return { kind: 'side', side: 'join' };
+  if (mine > guessStrength(s, init, true) + 3 && withMe > 0.8) return { kind: 'side', side: 'join' };
+  if (isCourtier(mag(s, h)) && lead >= 0 && attackChance(Math.round(rebels - king)) > 0.3) return { kind: 'side', side: 'defend' };
   return { kind: 'side', side: 'neutral' };
 }
 
-function commit(s: GameState, role: Role, r: () => number): Decision {
+function declaresZamach(s: GameState): boolean {
+  const act = activeHouses(s);
+  const theirs = act.reduce((a, h) => a + guessStrength(s, h, false), 0);
+  const chance = attackChance(Math.round(ownStrength(s, 'king') - theirs));
+  // Hidden cards and ducats usually add about two points to what is visible.
+  const ahead = s.king.track - bestRivalEsteem(s) - 2;
+  const last = s.sejm === SEJMS;
+  const need = last ? (ahead > 0 ? 0.97 : 0.5) : ahead > 0 ? 0.95 : 0.75;
+  return chance >= need - s.traits.king!.boldness * 0.1;
+}
+
+function commit(s: GameState, role: Role): Decision {
   const c = s.conflict!;
-  const defending = c.defenders.includes(role);
-  const zamachDefense = c.type === 'zamach' && defending;
-  const full = fullCommit(s, role, { rokoszanin: c.type === 'rokosz' && !defending, zamachDefense });
-  if (role === 'king' || (c.type === 'rokosz' && c.attackers.includes(role))) {
-    return { kind: 'commit', commit: full };
+  const ctx = conflictCtx(c, role);
+  const full = fullCommit(s, role, ctx);
+  if (role === 'king' || ctx.rokoszanin) return { kind: 'commit', commit: full };
+  const m = mag(s, role);
+  if (!ctx.zamachDefense) {
+    // Cards of a king's defender come back, unlike the ducats spent from them.
+    const free = m.played.filter((p) => cardBanners(p, ctx) > 0 && !p.reserve);
+    return { kind: 'commit', commit: { banners: m.banners, cardIds: free.map((p) => p.id), ducats: 0 } };
   }
-  // Magnates defending: commit a share; prefer banners and negative-esteem cards, keep ducats.
-  const m = mag(s, role as HouseId);
+
+  // Zamach: the leader has the most to lose, the others only top the defence up to a safe margin.
+  const houses = c.defenders as HouseId[];
+  const open = houses.reduce((a, h) => a + openStrength(s, h, 5), 0);
+  const gap = ownStrength(s, 'king') + 5 - open;
+  const leads = magnateScore(m).total >= bestRivalEsteem(s, role);
+  let missing = Math.ceil(gap * (leads ? 0.7 : 1 / houses.length));
+  // Cheapest strength first; cards with no positive Esteem and no reserve cost nothing.
+  const cost = (p: BenefitCard) => Math.max(0, p.esteem) + p.reserve / DUCATS_PER_ESTEEM;
+  const cards = m.played.filter((p) => cardBanners(p, ctx) > 0).sort((a, b) => cost(a) / cardBanners(a, ctx) - cost(b) / cardBanners(b, ctx));
+  const cardIds: string[] = [];
+  for (const p of cards) {
+    if (missing <= 0 && cost(p) > 0) break;
+    cardIds.push(p.id);
+    missing -= cardBanners(p, ctx) + Math.floor(p.reserve / 3);
+  }
+  const ducats = Math.min(Math.floor(m.ducats / 3), Math.max(0, missing)) * 3;
+  return { kind: 'commit', commit: { banners: m.banners, cardIds, ducats } };
+}
+
+function muster(s: GameState, role: Role, r: () => number): Decision {
+  // Conflicts come before mustering, so banners bought in the last sejm never fight.
+  if (s.sejm === SEJMS) return { kind: 'muster', buy: 0 };
   const t = s.traits[role]!;
-  const share = c.type === 'zamach' ? 0.55 + (1 - t.greed) * 0.4 + r() * 0.1 : 0.6;
-  const cards = m.played
-    .filter((p) => cardBanners(p, { zamachDefense }) > 0)
-    .sort((a, b) => a.esteem - b.esteem)
-    .filter((p, i, arr) => p.esteem <= 0 || i < Math.ceil(arr.length * share));
-  return {
-    kind: 'commit',
-    commit: {
-      banners: m.banners,
-      cardIds: cards.map((p) => p.id),
-      ducats: Math.floor((m.ducats * share * 0.6) / 3) * 3,
-    },
-  };
+  const act = activeHouses(s);
+  if (role === 'king') {
+    const rebels = s.rokoszUsed || s.sejm < 2 || s.sejm >= 5 ? [] : act;
+    const threat = Math.max(0, ...rebels.map((h) => guessStrength(s, h, true) + poolStrength(s)));
+    const deficit = threat - ownStrength(s, 'king') + 1;
+    const spare = Math.max(0, s.king.ducats - (s.sejm % 2 === 0 ? upkeep('king', s.king.banners) : 0) - 6);
+    const behind = s.king.track < bestRivalEsteem(s);
+    const ambition = s.sejm >= 4 && behind ? Math.floor(maxMuster(s, 'king', spare) * (0.3 + t.boldness * 0.5)) : 0;
+    return { kind: 'muster', buy: Math.max(0, Math.min(Math.max(deficit, ambition), maxMuster(s, 'king', spare))) };
+  }
+  const m = mag(s, role);
+  // Share the cost of deterring a zamach; a bold magnate who trails prepares a rokosz.
+  const gap = ownStrength(s, 'king') - act.reduce((a, h) => a + openStrength(s, h, 5), 0);
+  const shield = s.sejm >= 2 && gap > 0 ? Math.ceil(gap / act.length) : 0;
+  const rebel = !s.rokoszUsed && s.sejm >= 2 && s.sejm <= 4 && t.boldness > 0.6 && pointsLead(s, role) < 0 && r() < 0.6;
+  const budget = rebel ? m.ducats - 2 : m.ducats - 4;
+  const want = rebel ? 6 : shield;
+  return { kind: 'muster', buy: Math.min(want, maxMuster(s, role, Math.max(0, budget))) };
 }
