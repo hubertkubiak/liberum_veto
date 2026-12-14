@@ -52,9 +52,9 @@ export const PHASE_HELP: Record<Phase, string> = {
     'Król bierze z banku 4 dukaty (plus dyrektywy), a magnaci dochód z dzierżaw i starostw. Odkrywa się poselstwo — wizyta obcego dworu albo wydarzenie, które zmienia jedną zasadę tylko w tym sejmie.',
   plague: 'Każdy gracz płaci 2 dukaty albo rozpuszcza 1 chorągiew. Kto nie ma wyboru, traci to, co ma.',
   agenda:
-    'Król ogląda 3 wierzchnie ustawy bieżącej epoki, 2 wykłada na obrady i ustala kolejność głosowania, trzecia wraca na wierzch. Każda ustawa ma opór (posłowie z puli przeciw), punkty toru, skutek natychmiastowy i trwałą dyrektywę.',
+    'Ustawy bieżącej epoki leżą odkryte. Król wybiera 2 dowolne nierozpatrzone i ustala kolejność głosowania. Upadłą albo zerwaną może zaproponować ponownie w kolejnym sejmie tej epoki. Każda ustawa ma opór (posłowie z puli przeciw), punkty toru, skutek natychmiastowy i trwałą dyrektywę.',
   marshal:
-    'Posiadacz laski marszałkowskiej może raz na sejm zdjąć z obrad jedną ustawę. Wraca ona na wierzch stosu epoki, a w drugim sejmie epoki odpada z gry.',
+    'Posiadacz laski marszałkowskiej może raz na sejm zdjąć z obrad jedną ustawę. Wraca ona między nierozpatrzone ustawy epoki, a w drugim sejmie epoki odpada z gry.',
   draft1:
     'Każdy magnat w tajemnicy dobiera 3 karty korzyści, zatrzymuje 1, a 2 podaje sąsiadowi z lewej. Obcy dwór: dużo wojska, Estyma w dół. Szlachta: mniej wojska, Estyma w górę. Mieszane: wojsko i dukaty.',
   draft2: 'Z 2 kart otrzymanych od sąsiada zatrzymujesz 1, drugą odrzucasz zakrytą. Masz teraz 2 karty na 2 sejmy tej epoki.',
@@ -77,11 +77,11 @@ export const PHASE_HELP: Record<Phase, string> = {
   muster:
     'Każdy może kupić jawne chorągwie: 2 dukaty = 1 chorągiew (Radziwiłłowie 3 = 2). Starcia były przed zaciągiem, więc to wojsko zadziała najwcześniej w następnym sejmie.',
   rokoszDeclare:
-    'W sejmach 3–5, po rozliczeniu ofert i przed zaciągiem, jeden magnat może ogłosić rokosz: raz na grę dla całego stołu. Gdy chętnych jest kilku, pierwszeństwo ma siedzący najbliżej po lewej stronie króla.',
+    'Po 4. albo 5. sejmie, po rozliczeniu ofert i przed zaciągiem, każdy magnat kładzie zakrytą kartę: ZA rokoszem albo PRZECIW. Wszyscy odkrywają naraz, a każdy, kto położył ZA, jest inicjatorem. Rokosz jest jeden na grę dla całego stołu.',
   zamachDeclare: 'Od 3. sejmu, po rokoszu albo zamiast niego, król może raz w grze ogłosić zamach. Każdy zamach kończy grę.',
-  rokoszSides: 'Pozostali magnaci wybierają: przyłączam się, bronię króla (tylko stronnicy dworu, −1 Estymy) albo neutralność.',
+  rokoszSides: 'Magnaci, którzy nie ogłosili rokoszu, wybierają w tajemnicy: przyłączam się (wszystkie chorągwie jawne idą w pole), bronię króla (tylko stronnicy dworu, −1 Estymy) albo neutralność.',
   conflictCommit:
-    'Każdy w tajemnicy wybiera, ile angażuje: chorągwie jawne, karty korzyści i dukaty (3 = 1 siły). Posłowie liczą się sami: 5 = 1, u rokoszan 3 = 1. Rokoszanie mogą użyć kart obcych dworów prosto z ręki i mają wspólnie +1 za każdych 3 posłów w puli. Król dodaje tor ÷ 3 i siłę z ustaw. W zamachu chorągwie magnatów bronią się automatycznie.',
+    'Każdy w tajemnicy wybiera, ile angażuje: chorągwie jawne, karty korzyści i dukaty (3 = 1 siły). Posłowie liczą się sami: 5 = 1, u rokoszan 3 = 1. Inicjatorzy rokoszu mogą użyć kart obcych dworów prosto z ręki. Rokoszanie mają wspólnie +1 za każdych 3 posłów w puli. Król dodaje tor ÷ 3 i siłę z ustaw. Chorągwie jawne obrońców przed zamachem i przyłączonych do rokoszu walczą automatycznie.',
   conflictResult:
     'Różnica sił + k6 atakującego − k6 obrońcy > 0 → wygrywa atakujący. Każdy traci połowę zaangażowanych chorągwi jawnych i wydane dukaty. Zaangażowane karty przepadają w zamachu i po przegranym rokoszu (ujemna Estyma zostaje); obrońcy króla swoje karty odzyskują.',
   eraEnd: 'Żołd: magnat 1 dukat za każde 2 chorągwie, król 1 za każde 3. Kogo nie stać, rozpuszcza wojsko. Niezagrane karty korzyści przepadają, a premię za blokadę znów można dostać.',

@@ -12,7 +12,7 @@ export const TIP = {
     'Dukaty — ukryte za zasłonką. Płacisz nimi za weto, zaciąg i żołd. Niewydane na koniec gry stają się fundacjami: 4 d = 1 Estymy.',
   esteem:
     'Estyma — wynik magnata: 3 + znaczniki + Estyma z kart i nadań + fundacje (4 d = 1). Na koniec gry najwyższa Estyma musi przewyższyć pole króla na torze.',
-  hand: 'Karty korzyści w ręce — gdy odrzucasz ofertę króla (choć raz PRZECIW), zagrywasz jedną z nich; gdy przyjmujesz, jedną odrzucasz. W rokoszu karty obcych dworów możesz użyć prosto z ręki. Niezagrane przepadają na koniec epoki.',
+  hand: 'Karty korzyści w ręce — gdy odrzucasz ofertę króla (choć raz PRZECIW), zagrywasz jedną z nich; gdy przyjmujesz, jedną odrzucasz. Jako inicjator rokoszu możesz użyć kart obcych dworów prosto z ręki. Niezagrane przepadają na koniec epoki.',
   court:
     'Stronnik dworu — ma przynajmniej jedno nadanie od króla. Tylko stronnicy dworu mogą bronić króla w rokoszu.',
   grant: 'Im więcej masz nadań, tym niżej jesteś przy remisie z innym magnatem.',
@@ -44,16 +44,16 @@ export type RoleKind = 'king' | 'magnate';
 export const TIPS: Record<RoleKind, Partial<Record<Phase, string>>> = {
   king: {
     agenda:
-      'Ustawy z wysokim torem dają dużo punktów, ale z wysokim oporem trudno je przegłosować. Pod każdą kartą widzisz, ilu posłów magnatów musisz przekupić. Przyjęta ustawa działa od następnego sejmu, więc łańcuchy planuj z wyprzedzeniem. Uwaga: za zerwanie sejmu przed ustawą z oporem ≥ 12 zrywacz dostaje +1 Estymy, a za inne traci 1.',
+      'Ustawy z wysokim torem dają dużo punktów, ale z wysokim oporem trudno je przegłosować. Pod każdą kartą widzisz, ilu posłów magnatów musisz przekupić. Masz na epokę 2 sejmy, więc niewybrana ustawa może poczekać na drugi. Przyjęta działa od następnego sejmu, więc łańcuchy planuj z wyprzedzeniem: III.3 obniża opór III.5, a III.5 otwiera III.6. Uwaga: za zerwanie sejmu przed ustawą z oporem ≥ 12 zrywacz dostaje +1 Estymy, a za inne traci 1.',
     offers:
       'Kupujesz głosy. Nie musisz przekupić wszystkich: wystarczy tylu magnatów, by ich posłowie przeważyli („Rachunek głosów” poniżej). Najdrożej jest w pierwszym sejmie epoki, gdy magnaci mogą jeszcze wziąć premię za blokadę. Liderowi Estymy dawaj mało: każdy dukat (4 d = 1) i każde nadanie z Estymą podnosi jego wynik. Nie trzymaj nadań w ręce, ale chorągwie z nich oddajesz ze swoich.',
     plague: 'Chorągiew kosztuje 2 dukaty, więc zapłata się opłaca, o ile wojsko jest Ci jeszcze potrzebne.',
     negotiation:
       'Obietnice nie wiążą. Możesz grozić tym, którzy planują weto, albo sugerować hojność, by skłonić niezdecydowanych do głosowania ZA.',
     muster:
-      'Chorągwie nie dają punktów, ale odstraszają rokosz (sejmy 3–5) i są potrzebne do zamachu. Starcia są przed zaciągiem, więc kupione teraz wojsko zadziała dopiero w następnym sejmie. Zostaw dukaty na czeki i na żołd po sejmach 2 i 4 (1 d za 3 chorągwie).',
+      'Chorągwie nie dają punktów, ale odstraszają rokosz (po sejmach 4 i 5) i są potrzebne do zamachu. Starcia są przed zaciągiem, więc kupione teraz wojsko zadziała dopiero w następnym sejmie. Zostaw dukaty na czeki i na żołd po sejmach 2 i 4 (1 d za 3 chorągwie).',
     zamachDeclare:
-      'Zamach to rzut na wszystko: wygrana kończy grę Twoim zwycięstwem, przegrana ostatnim miejscem. Bronią się wszyscy magnaci naraz, więc potrzebujesz wyraźnej przewagi. Pomagają ustawy I.1 (+3) i II.3 (+2).',
+      'Zamach to rzut na wszystko: wygrana kończy grę Twoim zwycięstwem, przegrana ostatnim miejscem. Bronią się wszyscy magnaci naraz, więc potrzebujesz wyraźnej przewagi. Pomagają ustawy I.1 (+3), II.3 (+2) i III.6 (+4). Jeśli i tak jesteś ostatni na punkty, nic nie ryzykujesz.',
     conflictCommit:
       'W zamachu nie ma czego oszczędzać: i tak kończy grę. W obronie przed rokoszem stracisz połowę zaangażowanych chorągwi i wydane dukaty. Tor i ustawy dają Ci siłę automatycznie.',
   },
@@ -61,7 +61,7 @@ export const TIPS: Record<RoleKind, Partial<Record<Phase, string>>> = {
     plague: 'Dwa dukaty to pół punktu Estymy na koniec gry, a chorągiew wymaga żołdu. Rozpuść ją, jeśli nie planujesz starcia.',
     marshal: 'Zdejmij ustawę, która najbardziej pomaga królowi. W drugim sejmie epoki odpada ona z gry na dobre.',
     draft1:
-      'Szlachta podnosi Estymę (punkty). Obcy dwór daje wojsko albo dukaty kosztem Estymy i w rokoszu działa prosto z ręki. Karty z rezerwą dają dukaty, które na koniec zamienią się w fundacje.',
+      'Szlachta podnosi Estymę (punkty). Obcy dwór daje wojsko albo dukaty kosztem Estymy, a inicjatorowi rokoszu pomaga prosto z ręki. Karty z rezerwą dają dukaty, które na koniec zamienią się w fundacje.',
     draft2: 'Po tym wyborze będziesz mieć 2 karty na 2 sejmy tej epoki. Kartę zagrywasz, gdy odrzucisz ofertę króla, a odrzucasz, gdy ją przyjmiesz. Karta z ujemną Estymą to dobry powód, by ofertę przyjąć.',
     negotiation:
       'Zobacz swoją zakrytą ofertę. Duży czek, stały dochód albo nadanie z Estymą bywają warte więcej niż karta korzyści. Pamiętaj jednak, że przyjęcie oznacza ZA dla każdej ustawy na obradach.',
@@ -70,15 +70,15 @@ export const TIPS: Record<RoleKind, Partial<Record<Phase, string>>> = {
     tieBreak: 'Decydujesz sam. Pomyśl, czy król nie wyprzedzi Cię na torze.',
     veto:
       'Porównaj obie kolumny. Weto ma sens, gdy przechodzące ustawy dałyby królowi prowadzenie albo rywal bierze dużą ofertę. Jeśli komuś zależy na tym bardziej, może zapłacić za Ciebie, ale możecie też wszyscy na to liczyć.',
-    cards: 'Estyma i rezerwa dukatów z zagranej karty liczą się do końca gry. Pozbywaj się kart z ujemną Estymą, chyba że trzymasz obcy dwór na rokosz.',
+    cards: 'Estyma i rezerwa dukatów z zagranej karty liczą się do końca gry. Pozbywaj się kart z ujemną Estymą, chyba że w 5. sejmie trzymasz obcy dwór na rokosz.',
     muster:
       'Starcia są przed zaciągiem, więc zbroisz się na następny sejm, a wszyscy to widzą. Wojsko ma sens, gdy planujesz rokosz albo boisz się zamachu. Inaczej zachowaj dukaty: na koniec dają fundacje (4 d = 1 Estymy), a za chorągwie płacisz żołd po sejmach 2 i 4.',
     rokoszDeclare:
-      'Rokosz jest jeden na całą grę. Wygrana kończy grę i zwycięża najsilniejszy rokoszanin (w tym porównaniu doliczasz +3). Przegrana: odpadasz tylko Ty. Twoi posłowie liczą się mocniej (3 = 1), pomaga też szlachta z puli i karty obcych dworów prosto z ręki.',
+      'Rokosz opłaca się, gdy masz silne wojsko, ale przegrywasz na punkty. Wygrana kończy grę i zwycięża najsilniejszy rokoszanin; inicjator dolicza w tym porównaniu siłę z puli. Przegrana: odpadasz. Ktoś inny może ogłosić rokosz razem z Tobą i wtedy obaj ryzykujecie wszystko. Twoi posłowie liczą się mocniej (3 = 1).',
     rokoszSides:
-      'Po wygranym rokoszu przyłączeni zajmują miejsca tuż za zwycięzcą, więc to dobra opcja, gdy przegrywasz na punkty. Po przegranym zostajesz w grze, ale tracisz zaangażowane siły i 2 Estymy. Obrona króla kosztuje 1 Estymę.',
+      'Przyłączenie daje tylko +2 Estymy przy ustalaniu dalszych miejsc, bo wygrać bez siły z puli jest bardzo trudno. Po przegranym rokoszu tracisz zaangażowane siły i 2 Estymy. Obrona króla to zakład: kosztuje 1 Estymy, a po zwycięstwie rokoszan spadasz za neutralnych. Lider punktów zwykle zostaje neutralny albo broni.',
     conflictCommit:
-      'Rokoszanin stawia wszystko na jedną kartę: po przegranej i tak straci zaangażowane siły, a inicjator odpada. W obronie przed zamachem chorągwie i posłowie walczą sami, Ty dokładasz karty i dukaty. Karty z ujemną Estymą nic Cię nie kosztują. Kto poświęci najwięcej Estymy i dukatów, po udanej obronie dostaje +3 Estymy.',
+      'Inicjator rokoszu stawia wszystko na jedną kartę, bo po przegranej odpada. Przyłączony traci po przegranej to, co dołożył, więc niech dokłada ostrożnie. W obronie przed zamachem chorągwie i posłowie walczą sami, Ty dokładasz karty i dukaty. Karty z ujemną Estymą nic Cię nie kosztują. Kto poświęci najwięcej Estymy i dukatów, po udanej obronie dostaje +3 Estymy.',
   },
 };
 
@@ -102,7 +102,7 @@ export const KING_GUIDE = {
 };
 
 export const MAGNATE_GUIDE = {
-  goal: 'Na koniec gry mieć najwyższą Estymę spośród magnatów i wyższą niż pole króla na torze (remis wygrywa magnat). Albo — od 3. sejmu — wygrany rokosz.',
+  goal: 'Na koniec gry mieć najwyższą Estymę spośród magnatów i wyższą niż pole króla na torze (remis wygrywa magnat). Albo — po 4. lub 5. sejmie — wygrany rokosz.',
   how: [
     'Nad ustawami głosuje się po kolei. Jeśli ani razu nie zagłosujesz PRZECIW, PRZYJMUJESZ ofertę króla. Jeden głos PRZECIW ją ODRZUCA.',
     'Przyjęcie: dostajesz nadanie i czek, odrzucasz kartę korzyści — ale pomagasz królowi na torze.',

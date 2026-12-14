@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Coat } from '../art/heraldry';
-import { HOUSES } from '../engine/data';
+import { HOUSES, ROKOSZ_SEJMS } from '../engine/data';
 import type { GameOptions, GameState, Role } from '../engine/types';
 import { ActionPanel } from './ActionPanel';
 import { Briefing, GoalBar } from './Goal';
@@ -187,8 +187,8 @@ function RulesModal({ s, onClose }: { s: GameState; onClose: () => void }) {
                 ))}
               </ol>
               <p>
-                <b>Draft</b> odbywa się tylko w pierwszym sejmie epoki. <b>Od 3. sejmu</b>, po rozliczeniu ofert i przed zaciągiem, może
-                wybuchnąć rokosz, a potem zamach. Po sejmach 2 i 4 jest <b>koniec epoki</b>: żołd za wojsko i przepadają niezagrane karty.
+                <b>Draft</b> odbywa się tylko w pierwszym sejmie epoki. Po rozliczeniu ofert, a przed zaciągiem, może wybuchnąć
+                <b>rokosz</b> (sejm 4 albo 5), a potem <b>zamach</b> (od 3. sejmu). Po sejmach 2 i 4 jest <b>koniec epoki</b>: żołd za wojsko i przepadają niezagrane karty.
               </p>
               <h3>Starcie (rokosz / zamach)</h3>
               <p>{PHASE_HELP.conflictCommit}</p>
@@ -284,20 +284,21 @@ function EndConditions({ s }: { s: GameState }) {
             <BannerIcon size={24} /> 3. Rokosz (magnat)
           </div>
           <p>
-            <b>Kiedy:</b> po rozliczeniu ofert i przed zaciągiem w sejmach <b>3.–5.</b>, <b>tylko raz na całą grę</b> (dla wszystkich magnatów
-            łącznie). Gdy kilku chce naraz, pierwszeństwo ma siedzący najbliżej po lewej stronie króla.
+            <b>Kiedy:</b> po rozliczeniu ofert i przed zaciągiem w sejmie <b>4. albo 5.</b>, <b>tylko raz na całą grę</b> (dla wszystkich magnatów
+            łącznie). Każdy kładzie zakrytą kartę ZA albo PRZECIW. Kto położył ZA, jest inicjatorem; może ich być kilku.
           </p>
           <p>
-            <b>Jak:</b> pozostali magnaci wybierają: przyłączają się, bronią króla (tylko stronnicy dworu, −1 Estymy) albo zachowują neutralność.
+            <b>Jak:</b> pozostali magnaci wybierają: przyłączają się (wszystkimi chorągwiami jawnymi), bronią króla (tylko stronnicy dworu, −1 Estymy) albo zachowują neutralność.
             Siła rokoszan (posłowie 3 = 1, do tego wspólnie 1 za każde 3 żetony w puli) + k6 kontra siła króla i obrońców + k6.
           </p>
           <ul>
             <li>
-              <b>Rokosz udany</b> → gra kończy się natychmiast, <b>wygrywa rokoszanin z największą siłą</b> w starciu; inicjator
-              dolicza w tym porównaniu +3 i wygrywa remisy. Za nim są pozostali rokoszanie, potem reszta magnatów, król jest ostatni.
+              <b>Rokosz udany</b> → gra kończy się natychmiast, <b>wygrywa rokoszanin z największą siłą</b> w starciu; każdy
+              inicjator dolicza w tym porównaniu siłę z puli. Remis rozstrzyga Estyma. Za zwycięzcą są według Estymy pozostali rokoszanie i neutralni
+              (przyłączeni +2), potem obrońcy króla, a król jest ostatni.
             </li>
             <li>
-              <b>Rokosz nieudany</b> → gra <b>toczy się dalej</b>, ale <b>odpada jego inicjator</b>: traci wszystko, a jego posłowie wracają do
+              <b>Rokosz nieudany</b> → gra <b>toczy się dalej</b>, ale <b>odpadają wszyscy inicjatorzy</b>: tracą wszystko, a ich posłowie wracają do
               puli. Przyłączeni zostają w grze, ale tracą zaangażowane siły i 2 Estymy.
             </li>
           </ul>
@@ -320,8 +321,8 @@ function EndConditions({ s }: { s: GameState }) {
           <tr>
             <td>Rokosz</td>
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <td key={i} className={i >= 3 && i <= 5 ? (s.rokoszUsed ? 'used' : 'yes') : ''}>
-                {i >= 3 && i <= 5 ? (s.rokoszUsed ? '✗' : '✓') : '—'}
+              <td key={i} className={ROKOSZ_SEJMS.includes(i) ? (s.rokoszUsed ? 'used' : 'yes') : ''}>
+                {ROKOSZ_SEJMS.includes(i) ? (s.rokoszUsed ? '✗' : '✓') : '—'}
               </td>
             ))}
           </tr>
