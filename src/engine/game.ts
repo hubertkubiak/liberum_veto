@@ -13,9 +13,12 @@ import {
 } from './data';
 import { hashSeed, makeRand, mulberry32, shuffle } from './rng';
 import {
-  acceptsOffer,
   activeHouses,
   bannersOf,
+  blockedLaw,
+  canVeto,
+  chancellor,
+  countBallot,
   ducatsOf,
   effectiveResistance,
   failedLawDeputies,
@@ -30,11 +33,14 @@ import {
   maxMuster,
   musterAllowed,
   musterCost,
+  protection,
+  sejmBroken,
   strength,
-  tallyLaws,
   upkeep,
   vetoBanned,
   vetoCost,
+  vetoEsteem,
+  votedForAll,
 } from './rules';
 import type {
   BenefitCard,
@@ -51,7 +57,6 @@ import type {
   Phase,
   Role,
   Standing,
-  VoteDecision,
 } from './types';
 
 export function roleName(r: Role): string {
@@ -146,7 +151,9 @@ export function createGame(opts: GameOptions): GameState {
     offers: {},
     peeks: {},
     speeches: [],
-    reveal: null,
+    voteIndex: 0,
+    ballots: [],
+    veto: null,
     vetoesThisEra: 0,
     trackAtSejmStart: 0,
     rokoszUsed: false,
@@ -209,10 +216,34 @@ export function advance(state: GameState): GameState {
       resolveNegotiation(s);
       enter(s, 'voting');
       break;
-    case 'voting':
+    case 'voting': {
+      countVotes(s);
+      const b = s.ballots[s.voteIndex];
+      enter(s, b.za === b.przeciw + b.resistance && chancellor(s) ? 'tieBreak' : 'reveal');
+      break;
+    }
+    case 'tieBreak':
+      resolveTie(s);
       enter(s, 'reveal');
       break;
     case 'reveal':
+      if (s.voteIndex + 1 < s.agenda.length) {
+        s.voteIndex++;
+        enter(s, 'voting');
+      } else if (vetoBanned(s)) {
+        log(s, 'Tego sejmu nie można zerwać.');
+        enterCards(s);
+      } else enter(s, 'veto');
+      break;
+    case 'veto':
+      resolveVeto(s);
+      if (sejmBroken(s)) enter(s, 'vetoReveal');
+      else enterCards(s);
+      break;
+    case 'vetoReveal':
+      enterCards(s);
+      break;
+    case 'cards':
       enter(s, 'settlement');
       break;
     case 'settlement':
@@ -249,6 +280,19 @@ export function advance(state: GameState): GameState {
 
 // ---------------------------------------------------------------- phase entry
 
+/** Skips the card step when nobody has anything to choose. */
+function enterCards(s: GameState) {
+  enter(s, cardChoosers(s).length ? 'cards' : 'settlement');
+}
+
+/** Magnates with a real choice: several cards, or play/discard after a vetoed offer. */
+function cardChoosers(s: GameState): HouseId[] {
+  return activeHouses(s).filter((h) => {
+    const n = mag(s, h).hand.length;
+    return n > 1 || (n === 1 && sejmBroken(s) && votedForAll(s, h));
+  });
+}
+
 function enter(s: GameState, phase: Phase) {
   s.phase = phase;
   // Decisions of the previous phase are still needed by phases that resolve on entry.
@@ -263,7 +307,9 @@ function enter(s: GameState, phase: Phase) {
       s.offers = {};
       s.peeks = {};
       s.speeches = [];
-      s.reveal = null;
+      s.voteIndex = 0;
+      s.ballots = [];
+      s.veto = null;
       s.conflict = null;
       log(s, `Sejm ${s.sejm} · Epoka ${roman(s.era)}: ${ERA_NAMES[s.era]}`, 'phase');
       s.envoy = s.envoyDeck.shift()!;
@@ -317,13 +363,24 @@ function enter(s: GameState, phase: Phase) {
     case 'voting':
       s.waitingFor = [...act];
       break;
+    case 'tieBreak':
+      s.waitingFor = [chancellor(s)!];
+      break;
     case 'reveal':
-      s.pending = prevPending;
-      computeReveal(s);
-      s.pending = {};
+      logBallot(s);
+      break;
+    case 'veto':
+      s.waitingFor = act.filter((h) => canVeto(s, h));
+      break;
+    case 'vetoReveal':
+      break;
+    case 'cards':
+      s.waitingFor = cardChoosers(s);
       break;
     case 'settlement':
+      s.pending = prevPending;
       settle(s);
+      s.pending = {};
       break;
     case 'muster':
       s.waitingFor = ['king', ...act];
@@ -518,35 +575,39 @@ function resolveNegotiation(s: GameState) {
   }
 }
 
-function computeReveal(s: GameState) {
-  const votes: Partial<Record<HouseId, VoteDecision>> = {};
-  for (const h of activeHouses(s)) {
-    votes[h] = decision(s, h, 'vote')?.vote ?? { votes: [false, false], veto: false, cardId: null };
-  }
-  const tallies = tallyLaws(s, votes);
-  const vetoers: HouseId[] = [];
-  if (!vetoBanned(s)) {
-    let earlier = s.vetoesThisEra;
-    for (const h of activeHouses(s)) {
-      if (!votes[h]!.veto) continue;
-      if (mag(s, h).ducats >= vetoCost(s, h, earlier)) {
-        vetoers.push(h);
-        earlier++;
-      } else log(s, `${HOUSES[h].name} chcą zerwać sejm, ale brak im dukatów — weto nieważne.`, 'info', h);
-    }
-  }
-  const broken = vetoers.length > 0;
-  const accepted = broken ? [] : activeHouses(s).filter((h) => acceptsOffer(votes[h]!));
-  s.reveal = { tallies, votes, vetoers, broken, accepted };
-  for (const [i, t] of tallies.entries()) {
-    const l = s.agenda[i];
-    log(
-      s,
-      `${l.code} ${l.name}: ZA ${t.za} · PRZECIW ${t.przeciw} + opór ${t.resistance} → ${broken ? 'sejm zerwany' : t.passed ? 'PRZECHODZI' : 'upada'}.`,
-      broken ? 'info' : 'drama',
-    );
-  }
-  if (broken) log(s, `Nie pozwalam! ${vetoers.map((h) => HOUSES[h].name).join(', ')} zrywają sejm liberum veto.`, 'drama');
+function countVotes(s: GameState) {
+  const votes: Partial<Record<HouseId, boolean>> = {};
+  for (const h of activeHouses(s)) votes[h] = decision(s, h, 'vote')?.yes ?? false;
+  s.ballots[s.voteIndex] = countBallot(s, s.agenda[s.voteIndex], votes);
+}
+
+function resolveTie(s: GameState) {
+  const h = chancellor(s)!;
+  const b = s.ballots[s.voteIndex];
+  b.tieBreaker = h;
+  b.passed = decision(s, h, 'tieBreak')?.pass ?? false;
+}
+
+function logBallot(s: GameState) {
+  const l = s.agenda[s.voteIndex];
+  const b = s.ballots[s.voteIndex];
+  const tie = b.tieBreaker ? ` Remis rozstrzyga pieczęć kanclerska (${HOUSES[b.tieBreaker].name}).` : '';
+  log(s, `${l.code} ${l.name}: ZA ${b.za}, PRZECIW ${b.przeciw} + opór ${b.resistance}.${tie} Ustawa ${b.passed ? 'ma większość' : 'upada'}.`, 'drama');
+}
+
+function resolveVeto(s: GameState) {
+  const vetoers = activeHouses(s).filter((h) => canVeto(s, h) && decision(s, h, 'veto')?.veto);
+  const protectedBy = vetoers.filter((h) => {
+    const m = mag(s, h);
+    const wanted = decision(s, h, 'veto')?.useProtection || m.ducats < vetoCost(s, h);
+    return wanted && protection(m);
+  });
+  s.veto = { vetoers, protectedBy };
+  log(
+    s,
+    vetoers.length ? `Nie pozwalam! Sejm zrywają: ${vetoers.map((h) => HOUSES[h].name).join(', ')}.` : 'Nikt nie zgłasza weta. Uchwały sejmu są ważne.',
+    vetoers.length ? 'drama' : 'info',
+  );
 }
 
 function takeFromPool(s: GameState, n: number): number {
@@ -584,8 +645,38 @@ function applyImmediate(s: GameState, law: LawCard, against: HouseId[]) {
   }
 }
 
+/** A broken sejm: no laws, no offers, no track, no blockade bonus. */
+function settleBroken(s: GameState) {
+  const { vetoers, protectedBy } = s.veto!;
+  const esteem = vetoEsteem(s);
+  for (const h of vetoers) {
+    const m = mag(s, h);
+    const cover = protectedBy.includes(h) ? protection(m) : undefined;
+    const cost = cover ? 0 : vetoCost(s, h);
+    if (cover) cover.spent = true;
+    m.ducats -= cost;
+    const back = Math.min(3, m.deputies);
+    m.deputies -= back;
+    s.pool += back;
+    m.esteemTokens += esteem;
+    const paid = cover ? 'protekcja królewska anuluje koszt weta' : `weto kosztuje ${cost} d`;
+    const why = esteem > 0 ? '+1 Estymy za obronę przed ważną reformą' : '−1 Estymy za zerwanie sejmu dla prywaty';
+    log(s, `${HOUSES[h].name}: ${paid}, posłowie do puli: ${back}, ${why}.`, 'info', h);
+  }
+  s.vetoesThisEra += 1;
+  const took = takeFromPool(s, s.agenda.length * failedLawDeputies(s));
+  s.king.deputies += took;
+  log(s, `Zerwane ustawy przepadają, król bierze z puli posłów: ${took}. Oferty wracają do króla.`, 'info', 'king');
+  for (const h of activeHouses(s)) {
+    const o = s.offers[h];
+    if (o?.grant) s.king.grantHand.push(o.grant);
+    const choice = decision(s, h, 'card');
+    if (votedForAll(s, h) && choice?.discard) discardCard(s, h, choice.cardId);
+    else playCard(s, h, choice?.cardId ?? null);
+  }
+}
+
 function settle(s: GameState) {
-  const rv = s.reveal!;
   const act = activeHouses(s);
   let trackGained = 0;
   const moveTrack = (n: number) => {
@@ -594,52 +685,27 @@ function settle(s: GameState) {
     trackGained += s.king.track - before;
   };
 
-  if (rv.broken) {
-    let earlier = s.vetoesThisEra;
-    for (const h of rv.vetoers) {
-      const m = mag(s, h);
-      const cost = vetoCost(s, h, earlier);
-      m.ducats -= cost;
-      const back = Math.min(3, m.deputies);
-      m.deputies -= back;
-      s.pool += back;
-      earlier++;
-      const bonus = s.agenda.some((l) => l.resistance >= 12);
-      if (bonus) m.esteemTokens += 1;
-      log(s, `${m && HOUSES[h].name} płacą ${cost} d za weto i oddają ${back} posłów do puli${bonus ? ', zyskują +1 Estymy' : ''}.`, 'info', h);
-    }
-    s.vetoesThisEra = earlier;
-    const took = takeFromPool(s, s.agenda.length);
-    s.king.deputies += took;
-    log(s, `Król bierze z puli ${took} posłów za zerwane ustawy. Brak pola za niezerwany sejm.`, 'info', 'king');
-    for (const h of act) {
-      const o = s.offers[h];
-      if (o?.grant) s.king.grantHand.push(o.grant);
-      playCard(s, h, null);
-    }
-    log(s, 'Oferty wracają do króla; każdy magnat zagrywa kartę korzyści.');
-  } else {
+  if (sejmBroken(s)) settleBroken(s);
+  else {
     // 1. passed laws
     s.agenda.forEach((law, i) => {
-      if (!rv.tallies[i].passed) return;
+      if (!s.ballots[i].passed) return;
       s.directives.push(law);
       moveTrack(law.track);
       log(s, `${law.code} ${law.name} przyjęta: król +${law.track} na torze i 1 karta nadań. ${law.immediateText !== '—' ? law.immediateText + '.' : ''}`, 'drama', 'king');
       drawGrants(s, 1);
-      applyImmediate(s, law, act.filter((h) => !rv.votes[h]!.votes[i]));
+      applyImmediate(s, law, act.filter((h) => !s.ballots[i].votes[h]));
     });
     // 2. failed laws
-    const failed = rv.tallies.filter((t) => !t.passed).length;
+    const failed = s.ballots.filter((b) => !b.passed).length;
     if (failed) {
       const took = takeFromPool(s, failed * failedLawDeputies(s));
       s.king.deputies += took;
-      log(s, `Upadłe ustawy zniechęcają drobną szlachtę: król bierze ${took} posłów z puli.`, 'info', 'king');
+      log(s, `Upadłe ustawy zniechęcają drobną szlachtę: król bierze z puli posłów: ${took}.`, 'info', 'king');
     }
     // 3. blockade bonus
     for (const h of act) {
-      const v = rv.votes[h]!;
-      const blocked = s.agenda.some((_, i) => !v.votes[i] && !rv.tallies[i].passed);
-      if (blocked) {
+      if (blockedLaw(s, h)) {
         const m = mag(s, h);
         const bonus = !m.blockBonusThisEra;
         if (bonus) {
@@ -658,7 +724,8 @@ function settle(s: GameState) {
     for (const h of act) {
       const o = s.offers[h]!;
       const m = mag(s, h);
-      if (rv.accepted.includes(h)) {
+      const cardId = decision(s, h, 'card')?.cardId ?? null;
+      if (votedForAll(s, h)) {
         if (o.grant) {
           m.grants.push(o.grant);
           m.deputies += takeFromPool(s, o.grant.deputies);
@@ -677,14 +744,14 @@ function settle(s: GameState) {
         s.king.ducats -= paid;
         m.ducats += paid;
         log(s, `${HOUSES[h].name} przyjmują ofertę: ${o.grant ? o.grant.name : 'brak nadania'} i czek na ${o.check} d.`, 'drama', h);
-        discardCard(s, h, rv.votes[h]!.cardId);
+        discardCard(s, h, cardId);
       } else {
         if (o.grant) s.king.grantHand.push(o.grant);
-        playCard(s, h, rv.votes[h]!.cardId);
+        playCard(s, h, cardId);
       }
     }
     // 5. a sejm that passed something strengthens the king
-    if (rv.tallies.some((t) => t.passed)) {
+    if (s.ballots.some((b) => b.passed)) {
       moveTrack(1);
       log(s, 'Sejm uchwalił ustawę: król +1 na torze.', 'info', 'king');
     } else log(s, 'Sejm niczego nie uchwalił: znacznik króla stoi w miejscu.', 'info', 'king');

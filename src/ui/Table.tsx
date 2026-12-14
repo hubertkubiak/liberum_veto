@@ -1,7 +1,7 @@
 import { Coat } from '../art/heraldry';
 import { BannerIcon, CrownIcon, DeputyIcon, DucatIcon, EsteemIcon, HandIcon, VetoIcon } from '../art/icons';
 import { COURT_THRESHOLDS, ERA_NAMES, HOUSES, TRACK_MAX, TRACK_STRENGTH_DIV } from '../engine/data';
-import { isCourtier, magnateScore, publicEsteem } from '../engine/rules';
+import { isCourtier, magnateScore, publicEsteem, sejmBroken, votedForAll } from '../engine/rules';
 import type { GameState, GrantCard, HouseId, MagnateState, Role } from '../engine/types';
 import { BenefitMini, CardBack, CheckView, GrantCardView } from './Cards';
 import { TIP } from './guide';
@@ -60,10 +60,10 @@ export function MagnatePanel({ s, h, sees }: { s: GameState; h: HouseId; sees: S
   const st = statusOf(s, h);
   const offer = s.offers[h];
   const peeked = s.peeks.czartoryski === h && sees('czartoryski');
-  const showOffer = offer && ['negotiation', 'voting', 'reveal'].includes(s.phase);
-  const vote = s.reveal?.votes[h];
+  const showOffer = offer && ['negotiation', 'voting', 'tieBreak', 'reveal', 'veto', 'vetoReveal', 'cards'].includes(s.phase);
   const speech = speechOf(s, h);
-  const accepted = s.reveal?.accepted.includes(h);
+  const counted = s.ballots.length;
+  const accepted = counted === s.agenda.length && !sejmBroken(s) && votedForAll(s, h);
 
   return (
     <div
@@ -155,14 +155,14 @@ export function MagnatePanel({ s, h, sees }: { s: GameState; h: HouseId; sees: S
         </div>
       )}
 
-      {vote && (
+      {counted > 0 && !m.eliminated && (
         <div className="vote-row">
-          {s.agenda.map((l, i) => (
-            <span key={l.id} className={`vote-chip ${vote.votes[i] ? 'za' : 'przeciw'}`}>
-              {l.code}: {vote.votes[i] ? 'ZA' : 'PRZECIW'}
+          {s.ballots.map((b, i) => (
+            <span key={s.agenda[i].id} className={`vote-chip ${b.votes[h] ? 'za' : 'przeciw'}`}>
+              {s.agenda[i].code}: {b.votes[h] ? 'ZA' : 'PRZECIW'}
             </span>
           ))}
-          {vote.veto && s.reveal?.vetoers.includes(h) && (
+          {s.veto?.vetoers.includes(h) && (
             <span className="vote-chip veto">
               <VetoIcon size={14} /> WETO
             </span>

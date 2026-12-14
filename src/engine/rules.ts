@@ -1,14 +1,15 @@
-import { KING_UPKEEP_PER, MAGNATE_UPKEEP_PER, TRACK_STRENGTH_DIV } from './data';
+import { IMPORTANT_RESISTANCE, KING_UPKEEP_PER, MAGNATE_UPKEEP_PER, TRACK_STRENGTH_DIV } from './data';
 import type {
+  Ballot,
   BenefitCard,
   Commitment,
   GameState,
+  GrantCard,
   HouseId,
   LawCard,
   LawDirective,
   MagnateState,
   Role,
-  VoteDecision,
 } from './types';
 
 export function activeHouses(s: GameState): HouseId[] {
@@ -96,19 +97,22 @@ export function voteWeight(s: GameState, h: HouseId, law: LawCard): number {
   return w;
 }
 
-export function tallyLaws(s: GameState, votes: Partial<Record<HouseId, VoteDecision>>) {
-  return s.agenda.map((law, i) => {
-    let za = s.king.deputies;
-    let przeciw = 0;
-    for (const h of activeHouses(s)) {
-      const v = votes[h];
-      const w = voteWeight(s, h, law);
-      if (v && v.votes[i]) za += w;
-      else przeciw += w;
-    }
-    const resistance = effectiveResistance(s, law);
-    return { za, przeciw, resistance, passed: za > przeciw + resistance };
-  });
+/** Counts one law; a tie fails unless a chancellor later decides otherwise. */
+export function countBallot(s: GameState, law: LawCard, votes: Partial<Record<HouseId, boolean>>): Ballot {
+  let za = s.king.deputies;
+  let przeciw = 0;
+  for (const h of activeHouses(s)) {
+    const w = voteWeight(s, h, law);
+    if (votes[h]) za += w;
+    else przeciw += w;
+  }
+  const resistance = effectiveResistance(s, law);
+  return { votes, za, przeciw, resistance, passed: za > przeciw + resistance };
+}
+
+/** The seal holder closest to the king's left decides ties. */
+export function chancellor(s: GameState): HouseId | undefined {
+  return activeHouses(s).find((h) => mag(s, h).grants.some((g) => g.decidesVoteTies));
 }
 
 /**
@@ -127,15 +131,40 @@ export function publicEsteem(m: MagnateState): number {
   return 3 + m.esteemTokens + m.grants.reduce((a, g) => a + g.esteem, 0);
 }
 
-export function acceptsOffer(v: VoteDecision): boolean {
-  return v.votes.every(Boolean);
+/** A magnate who has not voted against any law accepts the king's offer. */
+export function votedForAll(s: GameState, h: HouseId): boolean {
+  return s.ballots.every((b) => b.votes[h]);
 }
 
-/** Cost of a veto for a house, given how many vetoes already happened this era. */
-export function vetoCost(s: GameState, h: HouseId, earlier = s.vetoesThisEra): number {
-  let c = 5 + 2 * earlier + (s.envoy?.vetoCostMod ?? 0);
+export function sejmBroken(s: GameState): boolean {
+  return Boolean(s.veto?.vetoers.length);
+}
+
+/** Voted against at least one law that failed (counts only in a sejm that was not broken). */
+export function blockedLaw(s: GameState, h: HouseId): boolean {
+  return s.ballots.some((b) => !b.votes[h] && !b.passed);
+}
+
+/** Ducat cost of a veto; every vetoer of the same sejm pays the same escalation. */
+export function vetoCost(s: GameState, h: HouseId): number {
+  let c = 5 + 2 * s.vetoesThisEra + (s.envoy?.vetoCostMod ?? 0);
   if (h === 'lubomirski') c -= 2;
   return Math.max(0, c);
+}
+
+/** Unused royal protection, which cancels the ducat cost of one veto. */
+export function protection(m: MagnateState): GrantCard | undefined {
+  return m.grants.find((g) => g.cancelVetoCostOnce && !g.spent);
+}
+
+export function canVeto(s: GameState, h: HouseId): boolean {
+  const m = mag(s, h);
+  return !vetoBanned(s) && (m.ducats >= vetoCost(s, h) || Boolean(protection(m)));
+}
+
+/** Esteem change for breaking the sejm: praise for stopping an important reform, blame otherwise. */
+export function vetoEsteem(s: GameState): 1 | -1 {
+  return s.agenda.some((l, i) => s.ballots[i]?.passed && l.resistance >= IMPORTANT_RESISTANCE) ? 1 : -1;
 }
 
 export function musterAllowed(s: GameState): boolean {

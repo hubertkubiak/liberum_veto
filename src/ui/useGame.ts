@@ -16,7 +16,8 @@ function runBots(s: GameState): GameState {
 
 const AUTO_DELAY: Partial<Record<Phase, number>> = {
   income: 2200,
-  reveal: 3800,
+  reveal: 3400,
+  vetoReveal: 3600,
   settlement: 3200,
   conflictResult: 4200,
   eraEnd: 2600,

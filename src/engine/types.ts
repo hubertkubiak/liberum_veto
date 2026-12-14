@@ -136,11 +136,11 @@ export interface Offer {
   check: number;
 }
 
-export interface VoteDecision {
-  votes: [boolean, boolean];
-  veto: boolean;
-  /** Card discarded (offer accepted) or played (offer rejected). */
+/** What happens to a benefit card after the sejm. */
+export interface CardChoice {
   cardId: string | null;
+  /** Only a magnate whose accepted offer was vetoed may choose between discarding and playing. */
+  discard: boolean;
 }
 
 export interface Commitment {
@@ -160,7 +160,11 @@ export type Decision =
   | { kind: 'draft'; keepId: string }
   | { kind: 'offers'; offers: Partial<Record<HouseId, { grantId: string | null; check: number }>> }
   | { kind: 'negotiation'; speech: string; peek?: HouseId }
-  | { kind: 'vote'; vote: VoteDecision }
+  /** Vote on the law at `voteIndex`. */
+  | { kind: 'vote'; yes: boolean }
+  | { kind: 'tieBreak'; pass: boolean }
+  | { kind: 'veto'; veto: boolean; useProtection?: boolean }
+  | ({ kind: 'card' } & CardChoice)
   | { kind: 'muster'; buy: number }
   | { kind: 'declare'; declare: boolean }
   | { kind: 'side'; side: RokoszSide }
@@ -176,7 +180,11 @@ export type Phase =
   | 'offers'
   | 'negotiation'
   | 'voting'
+  | 'tieBreak'
   | 'reveal'
+  | 'veto'
+  | 'vetoReveal'
+  | 'cards'
   | 'settlement'
   | 'muster'
   | 'conflictDeclare'
@@ -186,19 +194,22 @@ export type Phase =
   | 'eraEnd'
   | 'gameOver';
 
-export interface LawTally {
+/** Counted vote on one law. */
+export interface Ballot {
+  /** true = ZA. */
+  votes: Partial<Record<HouseId, boolean>>;
   za: number;
   przeciw: number;
   resistance: number;
   passed: boolean;
+  /** Chancellor's seal holder who settled a tie. */
+  tieBreaker?: HouseId;
 }
 
-export interface RevealInfo {
-  tallies: LawTally[];
-  votes: Partial<Record<HouseId, VoteDecision>>;
+export interface VetoResult {
   vetoers: HouseId[];
-  broken: boolean;
-  accepted: HouseId[];
+  /** Vetoers who cancel the ducat cost with royal protection. */
+  protectedBy: HouseId[];
 }
 
 export interface ConflictInfo {
@@ -279,7 +290,12 @@ export interface GameState {
   offers: Partial<Record<HouseId, Offer>>;
   peeks: Partial<Record<HouseId, HouseId>>;
   speeches: Speech[];
-  reveal: RevealInfo | null;
+  /** Index of the agenda law being voted on. */
+  voteIndex: number;
+  /** One entry per law already voted on this sejm. */
+  ballots: Ballot[];
+  veto: VetoResult | null;
+  /** Sejms broken earlier this era (a double veto counts once). */
   vetoesThisEra: number;
   trackAtSejmStart: number;
   rokoszUsed: boolean;

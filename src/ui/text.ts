@@ -10,7 +10,11 @@ export const PHASE_STEP: Partial<Record<Phase, number>> = {
   offers: 4,
   negotiation: 5,
   voting: 6,
+  tieBreak: 6,
   reveal: 6,
+  veto: 6,
+  vetoReveal: 6,
+  cards: 7,
   settlement: 7,
   muster: 8,
 };
@@ -26,8 +30,12 @@ export const PHASE_TITLE: Record<Phase, string> = {
   draft2: 'Draft kart korzyści',
   offers: 'Oferty króla',
   negotiation: 'Negocjacje',
-  voting: 'Głosowanie i weto',
+  voting: 'Głosowanie',
+  tieBreak: 'Remis: pieczęć kanclerska',
   reveal: 'Odkrycie głosów',
+  veto: 'Nie pozwalam?',
+  vetoReveal: 'Sejm zerwany',
+  cards: 'Karta korzyści',
   settlement: 'Rozliczenie',
   muster: 'Zaciąg',
   conflictDeclare: 'Rokosz albo zamach?',
@@ -54,10 +62,17 @@ export const PHASE_HELP: Record<Phase, string> = {
   negotiation:
     'Wszyscy mówią na głos przy całym stole. Można obiecywać, kłamać i blefować — obietnice nie wiążą. Nie wolno przekazywać sobie zasobów.',
   voting:
-    'Magnaci jednocześnie głosują ZA albo PRZECIW każdej ustawie wszystkimi posłami, król zawsze ZA. Ani razu przeciw = przyjmujesz ofertę (i odrzucasz kartę korzyści). Choć raz przeciw = oddajesz ofertę i zagrywasz kartę. Karta weta zrywa cały sejm.',
-  reveal: 'ZA > PRZECIW + OPÓR → ustawa przechodzi. Remis: upada. Opór nie może być większy niż liczba posłów w puli.',
+    'Nad ustawami głosuje się po kolei. Przy każdej magnaci zakrywają kartę ZA albo PRZECIW i odkrywają naraz; król zawsze głosuje ZA. Kto ani razu nie zagłosuje przeciw, przyjmuje ofertę króla.',
+  tieBreak: 'ZA = PRZECIW + OPÓR. Posiadacz pieczęci kanclerskiej rozstrzyga, czy ustawa przechodzi.',
+  reveal: 'ZA > PRZECIW + OPÓR → ustawa ma większość. Remis: upada, chyba że rozstrzygnie pieczęć kanclerska. Opór nie może być większy niż liczba posłów w puli.',
+  veto:
+    'Wynik obu głosowań jest już znany. Każdy magnat w tajemnicy wybiera „weto” albo „brak weta”. Jedno weto zrywa cały sejm: ustawy i oferty przepadają.',
+  vetoReveal:
+    'Zrywacz płaci za weto i oddaje 3 posłów do puli. Dostaje +1 Estymy, jeśli zatrzymał ustawę z wydrukowanym oporem co najmniej 12, a w przeciwnym razie traci 1.',
+  cards:
+    'Kto przyjął ofertę, odrzuca kartę korzyści. Kto ją odrzucił, zagrywa kartę zakrytą przed siebie. Magnat, któremu weto odebrało przyjętą ofertę, wybiera: zagrać albo odrzucić.',
   settlement:
-    'Przyjęte ustawy: skutek, dyrektywa, tor. Upadłe: król +1 poseł z puli. Premia za blokadę: +1 Estymy i 1 poseł dla króla. Oferty: nadania i czeki. Niezerwany sejm: król +1. Progi 22/28/34 posłów: +3 chorągwie.',
+    'Przyjęte ustawy: skutek, dyrektywa, tor i karta nadań dla króla. Upadłe: król +1 poseł z puli. Blokujący oddają królowi 1 posła i raz na epokę biorą +1 Estymy. Oferty: nadania i czeki. Sejm, który coś uchwalił: król +1. Progi 22/28/34 posłów: +3 chorągwie.',
   muster:
     'Każdy może kupić jawne chorągwie: 2 dukaty = 1 chorągiew (Radziwiłłowie 3 = 2). Wszyscy widzą, kto się zbroi.',
   conflictDeclare:

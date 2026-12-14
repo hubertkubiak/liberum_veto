@@ -54,21 +54,34 @@ export interface SejmSetup {
   /** Indices of laws each house votes against; everybody else votes ZA. */
   against?: Partial<Record<HouseId, number[]>>;
   offers?: GameState['offers'];
+  vetoers?: HouseId[];
+  /** Answers for any other decision of the sejm (tie breaks, card choices). */
+  moves?: Moves;
 }
 
-/** Votes on the given laws and stops right after settlement. */
-export function holdSejm(state: GameState, { laws, against = {}, offers = {} }: SejmSetup): GameState {
+/** Puts the laws on the agenda and votes on them, stopping at the veto step (or later, if it is skipped). */
+export function voteOn(state: GameState, { laws, against = {}, offers = {}, moves = {} }: SejmSetup): GameState {
   let s = structuredClone(state);
   s.agenda = laws.map(law);
   s.offers = Object.fromEntries(s.houses.map((h) => [h, offers[h] ?? { grant: null, check: 0 }]));
   s.phase = 'voting';
   s.waitingFor = [...s.houses];
   s.pending = {};
-  const moves: Moves = {};
-  for (const h of s.houses) {
-    const votes = [0, 1].map((i) => !against[h]?.includes(i)) as [boolean, boolean];
-    moves[h] = { kind: 'vote', vote: { votes, veto: false, cardId: null } };
+  Object.assign(s, { voteIndex: 0, ballots: [], veto: null });
+  while (s.phase === 'voting' || s.phase === 'tieBreak' || s.phase === 'reveal') {
+    const i = s.voteIndex;
+    const votes: Moves = Object.fromEntries(s.houses.map((h) => [h, { kind: 'vote', yes: !against[h]?.includes(i) }]));
+    s = step(s, s.phase === 'voting' ? votes : moves);
   }
-  s = step(s, moves);
-  return step(s);
+  return s;
+}
+
+/** Holds a whole sejm and stops right after settlement. */
+export function holdSejm(state: GameState, setup: SejmSetup): GameState {
+  let s = voteOn(state, setup);
+  if (s.phase === 'veto') {
+    s = step(s, Object.fromEntries(s.houses.map((h) => [h, { kind: 'veto', veto: Boolean(setup.vetoers?.includes(h)) }])));
+  }
+  while (s.phase !== 'settlement') s = step(s, setup.moves);
+  return s;
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Coat } from '../art/heraldry';
 import { DieFace, VetoIcon } from '../art/icons';
 import { roleName } from '../engine/game';
-import { activeHouses, effectiveResistance, magnateScore } from '../engine/rules';
+import { activeHouses, chancellor, effectiveResistance, magnateScore, sejmBroken, votedForAll } from '../engine/rules';
 import type { GameState, HouseId, Role } from '../engine/types';
 import { CardBack, CheckView, EnvoyCardView, GrantCardView, LawCardView } from './Cards';
 import { PoolView, type Sees } from './Table';
@@ -10,7 +10,11 @@ import { RESULT_REASON } from './text';
 
 export function Stage({ s, sees, onNewGame, onExit }: { s: GameState; sees: Sees; onNewGame: () => void; onExit: () => void }) {
   switch (s.phase) {
+    case 'tieBreak':
     case 'reveal':
+    case 'veto':
+    case 'vetoReveal':
+    case 'cards':
       return <VoteReveal s={s} />;
     case 'settlement':
       return <OffersReveal s={s} sees={sees} />;
@@ -78,27 +82,43 @@ function Board({ s, sees }: { s: GameState; sees: Sees }) {
   );
 }
 
+const REVEAL_TITLE: Partial<Record<GameState['phase'], string>> = {
+  tieBreak: 'Remis w głosowaniu',
+  veto: 'Nie pozwalam? Wynik głosowań',
+  vetoReveal: 'Sejm zerwany',
+  cards: 'Wynik sejmu',
+};
+
 function VoteReveal({ s }: { s: GameState }) {
-  const rv = s.reveal!;
+  const broken = sejmBroken(s);
   return (
     <div className="board reveal">
-      <div className="board-title">Odkrycie głosów</div>
-      {rv.broken && (
+      <div className="board-title">{REVEAL_TITLE[s.phase] ?? `Odkrycie głosów (${s.voteIndex + 1} z ${s.agenda.length})`}</div>
+      {broken && (
         <div className="veto-banner">
           <VetoIcon size={40} />
           <div>
             <div className="veto-title">Nie pozwalam!</div>
             <div>
-              {rv.vetoers.map((h) => roleName(h)).join(', ')} zrywają sejm. Obie ustawy upadają.
+              Sejm zrywają: {s.veto!.vetoers.map((h) => roleName(h)).join(', ')}. Ustawy i oferty przepadają.
             </div>
           </div>
         </div>
       )}
       <div className="reveal-laws">
         {s.agenda.map((l, i) => {
-          const t = rv.tallies[i];
+          const t = s.ballots[i];
+          if (!t) {
+            return (
+              <div key={l.id} className="reveal-law">
+                <LawCardView law={l} size="sm" resistance={effectiveResistance(s, l)} dim />
+                <div className="tally">głosowanie za chwilę</div>
+              </div>
+            );
+          }
+          const tie = s.phase === 'tieBreak' && i === s.voteIndex;
           const total = Math.max(100, t.za, t.przeciw + t.resistance);
-          const verdict = rv.broken ? 'zerwana' : t.passed ? 'przyjęta' : 'upada';
+          const verdict = broken ? 'zerwana' : t.passed ? 'przyjęta' : 'upada';
           return (
             <div key={l.id} className="reveal-law">
               <LawCardView law={l} size="sm" />
@@ -125,12 +145,13 @@ function VoteReveal({ s }: { s: GameState }) {
                     <Coat role="king" size={22} />
                   </span>
                   {activeHouses(s).map((h) => (
-                    <span key={h} className={`voter ${rv.votes[h]?.votes[i] ? 'za' : 'przeciw'}`} title={roleName(h)}>
+                    <span key={h} className={`voter ${t.votes[h] ? 'za' : 'przeciw'}`} title={roleName(h)}>
                       <Coat role={h} size={22} />
                     </span>
                   ))}
                 </div>
-                <div className={`stamp stamp-${verdict}`}>{verdict}</div>
+                {t.tieBreaker && <div className="small">Remis rozstrzyga pieczęć: {roleName(t.tieBreaker)}</div>}
+                {tie ? <div className="small">Remis: decyduje {roleName(chancellor(s)!)}</div> : <div className={`stamp stamp-${verdict}`}>{verdict}</div>}
               </div>
             </div>
           );
@@ -141,14 +162,14 @@ function VoteReveal({ s }: { s: GameState }) {
 }
 
 function OffersReveal({ s, sees }: { s: GameState; sees: Sees }) {
-  const rv = s.reveal!;
+  const broken = sejmBroken(s);
   return (
     <div className="board">
       <div className="board-title">Rozliczenie ofert</div>
       <div className="offers-reveal">
         {activeHouses(s).map((h) => {
           const o = s.offers[h];
-          const accepted = rv.accepted.includes(h);
+          const accepted = !broken && votedForAll(s, h);
           const show = accepted || sees(h) || sees('king');
           return (
             <div key={h} className={`offer-result ${accepted ? 'accepted' : 'rejected'}`}>
@@ -169,7 +190,7 @@ function OffersReveal({ s, sees }: { s: GameState; sees: Sees }) {
                 )}
               </div>
               <div className="offer-result-note">
-                {rv.broken ? 'sejm zerwany — oferta wraca do króla' : accepted ? 'przyjmuje ofertę' : 'odrzuca — oferta wraca zakryta'}
+                {broken ? 'sejm zerwany — oferta wraca do króla' : accepted ? 'przyjmuje ofertę' : 'odrzuca — oferta wraca zakryta'}
               </div>
             </div>
           );

@@ -3,6 +3,7 @@ import { hashSeed, makeRand } from '../engine/rng';
 import {
   activeHouses,
   attackChance,
+  blockedLaw,
   cardBanners,
   effectiveResistance,
   isCourtier,
@@ -11,8 +12,11 @@ import {
   magnateScore,
   maxMuster,
   strength,
-  vetoBanned,
+  protection,
+  sejmBroken,
   vetoCost,
+  vetoEsteem,
+  votedForAll,
   voteWeight,
   type StrengthCtx,
 } from '../engine/rules';
@@ -76,7 +80,13 @@ export function botDecide(s: GameState, role: Role): Decision | null {
     case 'negotiation':
       return negotiate(s, role, r);
     case 'voting':
-      return vote(s, role as HouseId, r);
+      return { kind: 'vote', yes: magnatePlan(s, role as HouseId).accept };
+    case 'tieBreak':
+      return tieBreak(s, role as HouseId);
+    case 'veto':
+      return veto(s, role as HouseId, r);
+    case 'cards':
+      return chooseCard(s, role as HouseId);
     case 'muster':
       return muster(s, role, r);
     case 'conflictDeclare':
@@ -206,28 +216,59 @@ function magnatePlan(s: GameState, h: HouseId) {
   const rejectScore = rejectGain + blockBonus + Math.max(0, kingThreat) * 1.2 + (1 - t.greed) * 0.6;
   const accept = acceptScore > rejectScore;
 
-  const vetoCostNow = vetoCost(s, h);
-  const veto =
-    !accept &&
-    !vetoBanned(s) &&
-    m.ducats >= vetoCostNow + 1 &&
-    kingThreat > 0.5 &&
-    lawTrack >= 5 &&
-    r() < 0.25 + t.boldness * 0.35;
-
-  return { accept, veto, worst, best, kingThreat };
+  return { accept, kingThreat };
 }
 
-function vote(s: GameState, h: HouseId, _r: () => number): Decision {
-  const p = magnatePlan(s, h);
-  return {
-    kind: 'vote',
-    vote: {
-      votes: [p.accept, p.accept],
-      veto: p.veto,
-      cardId: p.accept ? (p.worst?.id ?? null) : (p.best?.id ?? null),
-    },
+/** The chancellor lets a tied law pass only while the king is no danger to him. */
+function tieBreak(s: GameState, h: HouseId): Decision {
+  const law = s.agenda[s.voteIndex];
+  return { kind: 'tieBreak', pass: votedForAll(s, h) && s.king.track + law.track < magnateScore(mag(s, h)).total };
+}
+
+/** How far ahead of the best opponent the magnate ends this sejm, with or without his veto. */
+function leadAfter(s: GameState, h: HouseId, vetoed: boolean): number {
+  const score = (x: HouseId) => {
+    const m = mag(s, x);
+    const own = x === h;
+    let v = own ? magnateScore(m).total : guessEsteem(m);
+    const accepts = votedForAll(s, x);
+    if (vetoed) {
+      if (own) v += vetoEsteem(s) - (protection(m) ? 0 : vetoCost(s, h) / 4) + bestPlay(m.hand, accepts);
+      return v;
+    }
+    if (accepts) {
+      // Rival offers are secret: assume an average one.
+      const o = own ? s.offers[x] : undefined;
+      return v + (own ? (o?.grant?.esteem ?? 0) + (o?.check ?? 0) / 4 : 1.2);
+    }
+    return v + (own ? bestPlay(m.hand, false) : 0.5) + (blockedLaw(s, x) && !m.blockBonusThisEra ? 1 : 0);
   };
+  const passed = s.agenda.filter((_, i) => s.ballots[i].passed);
+  const gain = vetoed || !passed.length ? 0 : passed.reduce((a, l) => a + l.track, 1);
+  const rivals = activeHouses(s).filter((x) => x !== h).map(score);
+  return score(h) - Math.max(s.king.track + gain, ...rivals);
+}
+
+/** Esteem from the best card to play; after a vetoed acceptance the card may be discarded instead. */
+function bestPlay(hand: BenefitCard[], mayDiscard: boolean): number {
+  if (!hand.length) return 0;
+  const best = Math.max(...hand.map((c) => c.esteem + c.reserve / 4));
+  return mayDiscard ? Math.max(0, best) : best;
+}
+
+function veto(s: GameState, h: HouseId, r: () => number): Decision {
+  const gain = leadAfter(s, h, true) - leadAfter(s, h, false);
+  const need = 0.6 + (1 - s.traits[h]!.boldness) * 1.2 + r() * 0.5;
+  return { kind: 'veto', veto: gain > need, useProtection: true };
+}
+
+function chooseCard(s: GameState, h: HouseId): Decision {
+  const hand = [...mag(s, h).hand].sort((a, b) => cardValue(a) - cardValue(b));
+  const worst = hand[0];
+  const best = hand[hand.length - 1];
+  if (!votedForAll(s, h)) return { kind: 'card', cardId: best.id, discard: false };
+  if (!sejmBroken(s)) return { kind: 'card', cardId: worst.id, discard: true };
+  return cardValue(best) > 0 ? { kind: 'card', cardId: best.id, discard: false } : { kind: 'card', cardId: worst.id, discard: true };
 }
 
 const MAG_LINES_BLOCK = [
@@ -263,7 +304,7 @@ function negotiate(s: GameState, role: Role, r: () => number): Decision {
   // Supporters usually pretend to block (to keep the table blaming others).
   const showsBlock = p.accept ? !truthful : true;
   let speech = showsBlock ? pick(MAG_LINES_BLOCK, r) : pick(MAG_LINES_SUPPORT, r);
-  if (p.veto && r() < 0.5) speech = pick(MAG_LINES_VETO, r);
+  if (p.kingThreat > 0.5 && r() < t.boldness * 0.5) speech = pick(MAG_LINES_VETO, r);
   let peek: HouseId | undefined;
   if (h === 'czartoryski') {
     const others = activeHouses(s).filter((x) => x !== h);
