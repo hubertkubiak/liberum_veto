@@ -1,0 +1,752 @@
+{
+  "version": "0.4.1",
+  "note": "Źródło prawdy dla zasad: docs/ZASADY.md. Pola 'effects'/'immediate'/'directive' to proponowane klucze dla silnika; teksty to brzmienie kart.",
+  "setup": {
+    "totalDeputies": 100,
+    "pool": 25,
+    "king": {
+      "deputies": 15,
+      "ducats": 15,
+      "banners": 6,
+      "track": 0,
+      "grantsInHand": 4,
+      "noGrantCards": 4,
+      "checks": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "incomePerSejm": 4
+    },
+    "magnateDeputies": {
+      "4": 20,
+      "5": 15
+    },
+    "magnateStartEsteem": 3,
+    "courtThresholds": [
+      22,
+      28,
+      34
+    ],
+    "bannersPerThreshold": 3,
+    "muster": {
+      "rate": [
+        2,
+        1
+      ]
+    },
+    "quickMuster": {
+      "ducatsPerStrength": 3
+    },
+    "upkeep": {
+      "magnatePerBanners": 2,
+      "kingPerBanners": 3,
+      "afterSejms": [
+        2,
+        4
+      ]
+    },
+    "veto": {
+      "cost": 5,
+      "escalationPerEarlierBrokenSejmInEra": 2,
+      "deputiesToPool": 3,
+      "esteemThresholdPrintedResistance": 12
+    },
+    "foundations": {
+      "ducatsPerEsteem": 4
+    },
+    "lawsPerSejm": 2,
+    "sejms": 6,
+    "eras": 3,
+    "lawDeckOrder": "by code, lowest on top, not shuffled"
+  },
+  "houses": [
+    {
+      "id": "radziwill",
+      "name": "Radziwiłłowie",
+      "ducats": 10,
+      "banners": 4,
+      "ability": {
+        "musterRate": [
+          3,
+          2
+        ]
+      },
+      "text": "Zaciąg: 3 dukaty = 2 chorągwie."
+    },
+    {
+      "id": "potocki",
+      "name": "Potoccy",
+      "ducats": 8,
+      "banners": 3,
+      "ability": {
+        "militaryVoteBonus": 3
+      },
+      "text": "+3 głosy przy ustawach wojskowych (W), za lub przeciw."
+    },
+    {
+      "id": "czartoryski",
+      "name": "Czartoryscy",
+      "ducats": 7,
+      "banners": 1,
+      "ability": {
+        "peekOfferOncePerSejm": true
+      },
+      "text": "Raz na sejm, po wyłożeniu ofert, podgląda jedną ofertę króla dla innego magnata."
+    },
+    {
+      "id": "lubomirski",
+      "name": "Lubomirscy",
+      "ducats": 6,
+      "banners": 2,
+      "ability": {
+        "vetoCostMod": -2
+      },
+      "text": "Koszt weta −2."
+    }
+  ],
+  "laws": [
+    {
+      "code": "I.1",
+      "era": 1,
+      "name": "Elekcja vivente rege",
+      "type": "constitutional",
+      "resistance": 15,
+      "track": 4,
+      "immediate": {
+        "esteemForAgainstVoters": 1
+      },
+      "directive": {
+        "kingConflictStrength": 3
+      },
+      "chain": null,
+      "requires": null,
+      "immediateText": "Każdy magnat, który głosował „przeciw”, bierze 1 znacznik Estymy.",
+      "directiveText": "Król ma +3 siły w zamachu i w obronie przed rokoszem.",
+      "history": "Dwór Jana Kazimierza i Ludwiki Marii; rokosz Lubomirskiego 1665–66."
+    },
+    {
+      "code": "I.2",
+      "era": 1,
+      "name": "Wojska saskie w Koronie",
+      "type": "military",
+      "resistance": 10,
+      "track": 2,
+      "immediate": {
+        "kingBanners": 4
+      },
+      "directive": {
+        "kingMusterRate": [
+          1,
+          1
+        ]
+      },
+      "chain": null,
+      "requires": null,
+      "immediateText": "Król bierze z banku 4 chorągwie.",
+      "directiveText": "Zaciąg króla: 1 dukat = 1 chorągiew.",
+      "history": "August II; konfederacja tarnogrodzka 1715."
+    },
+    {
+      "code": "I.3",
+      "era": 1,
+      "name": "Stały komput wojska",
+      "type": "military",
+      "resistance": 6,
+      "track": 2,
+      "immediate": {
+        "magnatesPayKing": 2
+      },
+      "directive": {
+        "kingIncomePerSejm": 2,
+        "kingMusterCap": 12
+      },
+      "chain": null,
+      "requires": null,
+      "immediateText": "Każdy magnat płaci 2 dukaty do skarbu króla.",
+      "directiveText": "Król dostaje 2 dukaty na początku każdego sejmu. Zaciągiem za dukaty dochodzi najwyżej do 12 chorągwi; chorągwie ze stronnictwa i z ustaw nie podlegają limitowi.",
+      "history": "Sejm niemy 1717."
+    },
+    {
+      "code": "I.4",
+      "era": 1,
+      "name": "Aukcja wojska",
+      "type": "military",
+      "resistance": 9,
+      "track": 3,
+      "immediate": {
+        "kingBanners": 3
+      },
+      "directive": {
+        "removeKingMusterCap": true
+      },
+      "chain": {
+        "ifPassed": "I.3",
+        "resistance": -3
+      },
+      "requires": null,
+      "immediateText": "Król bierze z banku 3 chorągwie.",
+      "directiveText": "Znosi limit chorągwi króla z ustawy I.3.",
+      "history": "Zerwany sejm grodzieński 1744."
+    },
+    {
+      "code": "I.5",
+      "era": 1,
+      "name": "Pogłówne generalne",
+      "type": "tax",
+      "resistance": 7,
+      "track": 2,
+      "immediate": {
+        "magnatesPayKingPerFullDeputies": {
+          "per": 10,
+          "ducats": 1
+        }
+      },
+      "directive": {},
+      "chain": null,
+      "requires": null,
+      "immediateText": "Każdy magnat płaci do skarbu króla 1 dukat za każde pełne 10 posłów.",
+      "directiveText": "Brak (podatek jednorazowy).",
+      "history": "Podatek od głowy na potrzeby wojska."
+    },
+    {
+      "code": "II.1",
+      "era": 2,
+      "name": "Komisje Skarbu i Wojska",
+      "type": "constitutional",
+      "resistance": 9,
+      "track": 3,
+      "immediate": {
+        "militaryTitleHoldersGiveKingBanners": 1
+      },
+      "directive": {
+        "disableMilitaryTitles": true
+      },
+      "chain": null,
+      "requires": null,
+      "immediateText": "Każdy magnat z tytułem wojskowym (buławą) oddaje królowi 1 chorągiew.",
+      "directiveText": "Zdolności buław przestają działać.",
+      "history": "Sejm konwokacyjny 1764."
+    },
+    {
+      "code": "II.2",
+      "era": 2,
+      "name": "Cło generalne",
+      "type": "tax",
+      "resistance": 8,
+      "track": 2,
+      "immediate": {},
+      "directive": {
+        "magnatesPayKingPerSejm": 1
+      },
+      "chain": null,
+      "requires": null,
+      "immediateText": "Brak.",
+      "directiveText": "Na początku każdego sejmu każdy magnat płaci 1 dukat do skarbu króla.",
+      "history": "Cło płacone przez wszystkie stany, 1764."
+    },
+    {
+      "code": "II.3",
+      "era": 2,
+      "name": "Szkoła Rycerska",
+      "type": "military",
+      "resistance": 3,
+      "track": 1,
+      "immediate": {},
+      "directive": {
+        "kingConflictStrength": 2
+      },
+      "chain": null,
+      "requires": null,
+      "immediateText": "Brak.",
+      "directiveText": "Król ma +2 siły w zamachu i w obronie przed rokoszem.",
+      "history": "Założona przez Stanisława Augusta, 1765."
+    },
+    {
+      "code": "II.4",
+      "era": 2,
+      "name": "Reforma monetarna",
+      "type": "tax",
+      "resistance": 4,
+      "track": 2,
+      "immediate": {
+        "kingDucats": 4
+      },
+      "directive": {},
+      "chain": null,
+      "requires": null,
+      "immediateText": "Król bierze z banku 4 dukaty.",
+      "directiveText": "Brak.",
+      "history": "Nowa stopa menniczna, 1766."
+    },
+    {
+      "code": "II.5",
+      "era": 2,
+      "name": "Komisja Edukacji Narodowej",
+      "type": "constitutional",
+      "resistance": 6,
+      "track": 2,
+      "immediate": {},
+      "directive": {
+        "resistanceMod": -2
+      },
+      "chain": null,
+      "requires": null,
+      "immediateText": "Brak.",
+      "directiveText": "Opór wszystkich kolejnych ustaw −2.",
+      "history": "Powołana w 1773 roku."
+    },
+    {
+      "code": "II.6",
+      "era": 2,
+      "name": "Rada Nieustająca",
+      "type": "constitutional",
+      "resistance": 7,
+      "track": 3,
+      "immediate": {},
+      "directive": {
+        "extraGrantsPerSejm": 1
+      },
+      "chain": null,
+      "requires": null,
+      "immediateText": "Brak.",
+      "directiveText": "Król dobiera 1 dodatkową kartę nadań na każdy sejm.",
+      "history": "Stały organ przy królu, 1775."
+    },
+    {
+      "code": "III.1",
+      "era": 3,
+      "name": "Aukcja wojska do 100 tysięcy",
+      "type": "military",
+      "resistance": 8,
+      "track": 4,
+      "immediate": {
+        "kingBanners": 5
+      },
+      "directive": {},
+      "chain": {
+        "ifPassed": "II.1",
+        "resistance": -3
+      },
+      "requires": null,
+      "immediateText": "Król bierze z banku 5 chorągwi.",
+      "directiveText": "Brak.",
+      "history": "Sejm Wielki, 1788."
+    },
+    {
+      "code": "III.2",
+      "era": 3,
+      "name": "Ofiara dziesiątego grosza",
+      "type": "tax",
+      "resistance": 10,
+      "track": 3,
+      "immediate": {
+        "magnatesPayKingPerFullDeputies": {
+          "per": 5,
+          "ducats": 1
+        }
+      },
+      "directive": {},
+      "chain": {
+        "ifPassed": "II.2",
+        "resistance": -3
+      },
+      "requires": null,
+      "immediateText": "Każdy magnat płaci do skarbu króla 1 dukat za każde pełne 5 posłów.",
+      "directiveText": "Brak.",
+      "history": "Podatek od dochodów szlachty, 1789."
+    },
+    {
+      "code": "III.3",
+      "era": 3,
+      "name": "Prawo o sejmikach",
+      "type": "constitutional",
+      "resistance": 9,
+      "track": 3,
+      "immediate": {
+        "magnatesReturnDeputiesToPool": {
+          "fraction": 0.25,
+          "round": "down"
+        }
+      },
+      "directive": {},
+      "chain": null,
+      "requires": null,
+      "immediateText": "Każdy magnat oddaje do puli 1/4 swoich posłów (w dół).",
+      "directiveText": "Brak.",
+      "history": "Odebranie głosu klienteli magnackiej, 1791."
+    },
+    {
+      "code": "III.4",
+      "era": 3,
+      "name": "Prawo o miastach",
+      "type": "constitutional",
+      "resistance": 6,
+      "track": 2,
+      "immediate": {},
+      "directive": {
+        "failedLawDeputies": 2
+      },
+      "chain": null,
+      "requires": null,
+      "immediateText": "Brak.",
+      "directiveText": "Upadła ustawa daje królowi 2 posłów z puli zamiast 1.",
+      "history": "Ustawa z kwietnia 1791."
+    },
+    {
+      "code": "III.5",
+      "era": 3,
+      "name": "Zniesienie liberum veto",
+      "type": "constitutional",
+      "resistance": 14,
+      "track": 5,
+      "immediate": {},
+      "directive": {
+        "vetoAbolished": true
+      },
+      "chain": {
+        "ifPassed": "III.3",
+        "resistance": -4
+      },
+      "requires": null,
+      "immediateText": "Brak.",
+      "directiveText": "Weto znika: sejmu nie można już zerwać.",
+      "history": "Ustawa Rządowa, 3 maja 1791."
+    },
+    {
+      "code": "III.6",
+      "era": 3,
+      "name": "Dziedziczność tronu",
+      "type": "constitutional",
+      "resistance": 16,
+      "track": 5,
+      "immediate": {},
+      "directive": {
+        "kingConflictStrength": 4
+      },
+      "chain": {
+        "ifPassed": "I.1",
+        "resistance": -4
+      },
+      "requires": "III.5",
+      "immediateText": "Brak.",
+      "directiveText": "Król ma +4 siły w zamachu i w obronie przed rokoszem.",
+      "history": "Ustawa Rządowa, 3 maja 1791."
+    }
+  ],
+  "grants": [
+    {
+      "name": "Dzierżawa królewszczyzny",
+      "count": 5,
+      "effects": {
+        "incomePerSejm": 1
+      },
+      "text": "Stały dochód: +1 dukat z banku na początku każdego sejmu."
+    },
+    {
+      "name": "Starostwo grodowe",
+      "count": 4,
+      "effects": {
+        "deputiesFromPool": 2,
+        "incomePerSejm": 1
+      },
+      "text": "Stały dochód: +1 dukat z banku na początku każdego sejmu."
+    },
+    {
+      "name": "Województwo",
+      "count": 3,
+      "effects": {
+        "deputiesFromPool": 3,
+        "esteem": 1
+      },
+      "text": "+1 Estymy (godność senatorska)."
+    },
+    {
+      "name": "Kasztelania",
+      "count": 4,
+      "effects": {
+        "deputiesFromPool": 1,
+        "esteem": 1
+      },
+      "text": "+1 Estymy (godność senatorska)."
+    },
+    {
+      "name": "Chorągiew pancerna",
+      "count": 2,
+      "effects": {
+        "bannersFromKing": 2
+      },
+      "text": "Bez zdolności."
+    },
+    {
+      "name": "Buława polna",
+      "count": 2,
+      "effects": {
+        "bannersFromKing": 2,
+        "militaryVoteBonus": 3,
+        "militaryTitle": true
+      },
+      "text": "+3 głosy przy ustawach wojskowych (W)."
+    },
+    {
+      "name": "Buława wielka",
+      "count": 1,
+      "effects": {
+        "deputiesFromPool": 1,
+        "bannersFromKing": 3,
+        "conflictStrength": 2,
+        "militaryTitle": true
+      },
+      "text": "+2 siły w starciu."
+    },
+    {
+      "name": "Pieczęć kanclerska",
+      "count": 2,
+      "effects": {
+        "deputiesFromPool": 2,
+        "decidesVoteTies": true,
+        "office": true
+      },
+      "text": "Rozstrzyga remis w głosowaniu."
+    },
+    {
+      "name": "Laska marszałkowska",
+      "count": 2,
+      "effects": {
+        "deputiesFromPool": 1,
+        "removeLawFromAgendaOncePerSejm": true,
+        "office": true
+      },
+      "text": "Raz na sejm, po porządku obrad, zdejmuje jedną ustawę z obrad: wraca na wierzch stosu epoki, a w 2. sejmie epoki odpada."
+    },
+    {
+      "name": "Podskarbiostwo",
+      "count": 1,
+      "effects": {
+        "deputiesFromPool": 1,
+        "takesKingDucatsPerSejm": 1,
+        "office": true
+      },
+      "text": "Na początku każdego sejmu bierze 1 dukat ze skarbu króla."
+    },
+    {
+      "name": "Order Orła Białego",
+      "count": 2,
+      "effects": {
+        "deputiesFromPool": 1,
+        "esteem": 2
+      },
+      "text": "+2 Estymy."
+    },
+    {
+      "name": "Protekcja królewska",
+      "count": 2,
+      "effects": {
+        "cancelVetoCostOnce": true
+      },
+      "text": "Raz w grze anuluje koszt weta."
+    }
+  ],
+  "envoys": [
+    {
+      "name": "Poselstwo rosyjskie",
+      "effects": {
+        "resistanceMod": 3
+      },
+      "text": "Opór wszystkich ustaw +3."
+    },
+    {
+      "name": "Poselstwo pruskie",
+      "effects": {
+        "musterRateAll": [
+          3,
+          2
+        ]
+      },
+      "text": "Zaciąg dla wszystkich: 3 dukaty = 2 chorągwie."
+    },
+    {
+      "name": "Poselstwo austriackie",
+      "effects": {
+        "vetoCostMod": -2
+      },
+      "text": "Koszt weta −2."
+    },
+    {
+      "name": "Poselstwo francuskie",
+      "effects": {
+        "kingExtraGrants": 1
+      },
+      "text": "Król dobiera 1 dodatkowe nadanie."
+    },
+    {
+      "name": "Wojna na granicy",
+      "effects": {
+        "militaryResistanceMod": -3,
+        "noVetoIfMilitaryOnAgenda": true
+      },
+      "text": "Opór ustaw wojskowych −3. Jeśli na obradach jest ustawa wojskowa, sejmu nie można zerwać."
+    },
+    {
+      "name": "Morowe powietrze",
+      "effects": {
+        "everyonePaysDucatsOrDisbands": {
+          "ducats": 2,
+          "banners": 1
+        }
+      },
+      "text": "Każdy gracz płaci 2 dukaty albo rozpuszcza 1 chorągiew."
+    },
+    {
+      "name": "Burzliwe sejmiki",
+      "effects": {
+        "resistanceMod": 2,
+        "vetoCostMod": -1
+      },
+      "text": "Opór wszystkich ustaw +2. Koszt weta −1."
+    },
+    {
+      "name": "Traktat pokojowy",
+      "effects": {
+        "noMuster": true
+      },
+      "text": "Zaciąg niedozwolony."
+    }
+  ],
+  "benefits": [
+    {
+      "code": "O1",
+      "faction": "foreign",
+      "count": 3,
+      "banners": 4,
+      "esteem": -2,
+      "reserve": 0,
+      "bannersOnly": null,
+      "committableFromHandInRokosz": true
+    },
+    {
+      "code": "O2",
+      "faction": "foreign",
+      "count": 3,
+      "banners": 3,
+      "esteem": -1,
+      "reserve": 0,
+      "bannersOnly": null,
+      "committableFromHandInRokosz": true
+    },
+    {
+      "code": "O3",
+      "faction": "foreign",
+      "count": 3,
+      "banners": 2,
+      "esteem": -2,
+      "reserve": 4,
+      "bannersOnly": null,
+      "committableFromHandInRokosz": true
+    },
+    {
+      "code": "O4",
+      "faction": "foreign",
+      "count": 3,
+      "banners": 0,
+      "esteem": -1,
+      "reserve": 6,
+      "bannersOnly": null,
+      "committableFromHandInRokosz": true
+    },
+    {
+      "code": "O5",
+      "faction": "foreign",
+      "count": 3,
+      "banners": 5,
+      "esteem": -3,
+      "reserve": 0,
+      "bannersOnly": "rokosz",
+      "committableFromHandInRokosz": true
+    },
+    {
+      "code": "S1",
+      "faction": "nobility",
+      "count": 3,
+      "banners": 0,
+      "esteem": 2,
+      "reserve": 0,
+      "bannersOnly": null,
+      "committableFromHandInRokosz": false
+    },
+    {
+      "code": "S2",
+      "faction": "nobility",
+      "count": 3,
+      "banners": 1,
+      "esteem": 1,
+      "reserve": 0,
+      "bannersOnly": null,
+      "committableFromHandInRokosz": false
+    },
+    {
+      "code": "S3",
+      "faction": "nobility",
+      "count": 3,
+      "banners": 2,
+      "esteem": 1,
+      "reserve": 0,
+      "bannersOnly": "zamachDefense",
+      "committableFromHandInRokosz": false
+    },
+    {
+      "code": "S4",
+      "faction": "nobility",
+      "count": 3,
+      "banners": 0,
+      "esteem": 1,
+      "reserve": 2,
+      "bannersOnly": null,
+      "committableFromHandInRokosz": false
+    },
+    {
+      "code": "S5",
+      "faction": "nobility",
+      "count": 3,
+      "banners": 3,
+      "esteem": 0,
+      "reserve": 0,
+      "bannersOnly": "zamachDefense",
+      "committableFromHandInRokosz": false
+    },
+    {
+      "code": "M1",
+      "faction": "mixed",
+      "count": 3,
+      "banners": 1,
+      "esteem": 0,
+      "reserve": 3,
+      "bannersOnly": null,
+      "committableFromHandInRokosz": false
+    },
+    {
+      "code": "M2",
+      "faction": "mixed",
+      "count": 3,
+      "banners": 2,
+      "esteem": -1,
+      "reserve": 2,
+      "bannersOnly": null,
+      "committableFromHandInRokosz": false
+    }
+  ],
+  "votingCardsPerMagnate": [
+    "za",
+    "przeciw",
+    "weto",
+    "brakWeta"
+  ]
+}
