@@ -36,7 +36,7 @@ function magnateSituation(s: GameState, h: HouseId): Situation {
   if (track > mine) {
     return {
       tone: 'bad',
-      hint: `Król prowadzi (${track} na torze, Ty ${mine} Estymy). Gdyby gra skończyła się teraz, nie wygrasz. Blokuj ustawy — głosuj PRZECIW (jeśli ustawa upadnie: +1 Estymy), w ostateczności weto.`,
+      hint: `Król prowadzi (${track} na torze, Ty ${mine} Estymy). Gdyby gra skończyła się teraz, nie wygrasz. Blokuj ustawy — głosuj PRZECIW, a w ostateczności zgłoś weto po głosowaniach.`,
     };
   }
   if (track >= mine - 2) {

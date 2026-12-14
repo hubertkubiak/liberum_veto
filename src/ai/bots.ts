@@ -373,7 +373,7 @@ function negotiate(s: GameState, role: Role, r: () => number): Decision {
   if (role === 'king') {
     let line = pick(KING_LINES, r);
     const act = activeHouses(s);
-    if (r() < 0.4 && act.length) line = `Obiecuję ${HOUSES[pick(act, r)].name} buławę, jeśli poprą ustawy.`;
+    if (r() < 0.4 && act.length) line = `${HOUSES[pick(act, r)].name}, czeka na was buława, jeśli poprzecie ustawy.`;
     return { kind: 'negotiation', speech: line };
   }
   const h = role as HouseId;

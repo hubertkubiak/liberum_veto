@@ -49,17 +49,17 @@ export const PHASE_TITLE: Record<Phase, string> = {
 
 export const PHASE_HELP: Record<Phase, string> = {
   income:
-    'Król bierze z banku 4 dukaty (plus dyrektywy). Odkrywa się poselstwo — wizyta obcego dworu albo wydarzenie, które zmienia jedną zasadę tylko w tym sejmie.',
+    'Król bierze z banku 4 dukaty (plus dyrektywy), a magnaci dochód z dzierżaw i starostw. Odkrywa się poselstwo — wizyta obcego dworu albo wydarzenie, które zmienia jedną zasadę tylko w tym sejmie.',
   plague: 'Każdy gracz płaci 2 dukaty albo rozpuszcza 1 chorągiew. Kto nie ma wyboru, traci to, co ma.',
   agenda:
-    'Król ogląda 3 wierzchnie ustawy bieżącej epoki, 2 wykłada na obrady, trzecią odkłada pod stos. Każda ustawa ma opór (posłowie z puli przeciw), punkty toru, skutek natychmiastowy i trwałą dyrektywę.',
+    'Król ogląda 3 wierzchnie ustawy bieżącej epoki, 2 wykłada na obrady i ustala kolejność głosowania, trzecia wraca na wierzch. Każda ustawa ma opór (posłowie z puli przeciw), punkty toru, skutek natychmiastowy i trwałą dyrektywę.',
   marshal:
     'Posiadacz laski marszałkowskiej może raz na sejm zdjąć z obrad jedną ustawę. Wraca ona na wierzch stosu epoki, a w drugim sejmie epoki odpada z gry.',
   draft1:
     'Każdy magnat w tajemnicy dobiera 3 karty korzyści, zatrzymuje 1, a 2 podaje sąsiadowi z lewej. Obcy dwór: dużo wojska, Estyma w dół. Szlachta: mniej wojska, Estyma w górę. Mieszane: wojsko i dukaty.',
   draft2: 'Z 2 kart otrzymanych od sąsiada zatrzymujesz 1, drugą odrzucasz zakrytą. Masz teraz 2 karty na 2 sejmy tej epoki.',
   offers:
-    'Król kładzie przed każdym magnatem zakryty stosik: nadanie (albo „brak nadania”) i czek 0–10 dukatów — każda wartość czeku tylko raz. Magnat może zajrzeć do swojego stosiku.',
+    'Król kładzie przed każdym magnatem zakryty stosik: nadanie (albo „brak nadania”) i czek 0–10 dukatów, każda wartość tylko raz. Posłów z nadania magnat bierze z puli, chorągwie oddaje król. Magnat może zajrzeć do swojego stosiku.',
   negotiation:
     'Wszyscy mówią na głos przy całym stole. Można obiecywać, kłamać i blefować — obietnice nie wiążą. Nie wolno przekazywać sobie zasobów.',
   voting:
@@ -75,7 +75,7 @@ export const PHASE_HELP: Record<Phase, string> = {
   settlement:
     'Przyjęte ustawy: skutek, dyrektywa, tor i karta nadań dla króla. Upadłe: król +1 poseł z puli. Blokujący oddają królowi 1 posła i raz na epokę biorą +1 Estymy. Oferty: nadania i czeki. Sejm, który coś uchwalił: król +1. Progi 22/28/34 posłów: +3 chorągwie.',
   muster:
-    'Każdy może kupić jawne chorągwie: 2 dukaty = 1 chorągiew (Radziwiłłowie 3 = 2). Wszyscy widzą, kto się zbroi.',
+    'Każdy może kupić jawne chorągwie: 2 dukaty = 1 chorągiew (Radziwiłłowie 3 = 2). Starcia były przed zaciągiem, więc to wojsko zadziała najwcześniej w następnym sejmie.',
   rokoszDeclare:
     'W sejmach 3–5, po rozliczeniu ofert i przed zaciągiem, jeden magnat może ogłosić rokosz: raz na grę dla całego stołu. Gdy chętnych jest kilku, pierwszeństwo ma siedzący najbliżej po lewej stronie króla.',
   zamachDeclare: 'Od 3. sejmu, po rokoszu albo zamiast niego, król może raz w grze ogłosić zamach. Każdy zamach kończy grę.',
@@ -84,7 +84,7 @@ export const PHASE_HELP: Record<Phase, string> = {
     'Każdy w tajemnicy wybiera, ile angażuje: chorągwie jawne, karty korzyści i dukaty (3 = 1 siły). Posłowie liczą się sami: 5 = 1, u rokoszan 3 = 1. Rokoszanie mogą użyć kart obcych dworów prosto z ręki i mają wspólnie +1 za każdych 3 posłów w puli. Król dodaje tor ÷ 3 i siłę z ustaw. W zamachu chorągwie magnatów bronią się automatycznie.',
   conflictResult:
     'Różnica sił + k6 atakującego − k6 obrońcy > 0 → wygrywa atakujący. Każdy traci połowę zaangażowanych chorągwi jawnych i wydane dukaty. Zaangażowane karty przepadają w zamachu i po przegranym rokoszu (ujemna Estyma zostaje); obrońcy króla swoje karty odzyskują.',
-  eraEnd: 'Żołd: magnat 1 dukat za każde 2 chorągwie, król 1 za każde 3. Kogo nie stać — rozpuszcza wojsko. Niezagrane karty korzyści przepadają.',
+  eraEnd: 'Żołd: magnat 1 dukat za każde 2 chorągwie, król 1 za każde 3. Kogo nie stać, rozpuszcza wojsko. Niezagrane karty korzyści przepadają, a premię za blokadę znów można dostać.',
   gameOver: 'Magnat: 3 + znaczniki + Estyma z kart i nadań + fundacje (4 d = 1). Król: pole toru. Remis wygrywa magnat.',
 };
 

@@ -187,8 +187,8 @@ function RulesModal({ s, onClose }: { s: GameState; onClose: () => void }) {
                 ))}
               </ol>
               <p>
-                <b>Draft</b> odbywa się tylko w pierwszym sejmie epoki. <b>Od 3. sejmu</b> po zaciągu może wybuchnąć rokosz albo zamach. Po
-                sejmach 2 i 4 — <b>koniec epoki</b>: żołd za wojsko i przepadają niezagrane karty.
+                <b>Draft</b> odbywa się tylko w pierwszym sejmie epoki. <b>Od 3. sejmu</b>, po rozliczeniu ofert i przed zaciągiem, może
+                wybuchnąć rokosz, a potem zamach. Po sejmach 2 i 4 jest <b>koniec epoki</b>: żołd za wojsko i przepadają niezagrane karty.
               </p>
               <h3>Starcie (rokosz / zamach)</h3>
               <p>{PHASE_HELP.conflictCommit}</p>
@@ -201,15 +201,23 @@ function RulesModal({ s, onClose }: { s: GameState; onClose: () => void }) {
               <h3>Głosowanie</h3>
               <p>
                 <span className="za-t">ZA</span> &gt; <span className="przeciw-t">PRZECIW</span> + <span className="opor-t">OPÓR</span> → ustawa
-                przechodzi. Remis — upada. Posłowie króla zawsze głosują ZA; każdy ród głosuje wszystkimi posłami naraz.
+                przechodzi. Nad ustawami głosuje się po kolei, wynik poznajesz po każdej. Remis oznacza upadek, chyba że ktoś ma pieczęć kanclerską:
+                wtedy on rozstrzyga. Posłowie króla zawsze głosują ZA; każdy ród głosuje wszystkimi posłami naraz.
               </p>
               <p>
                 <b>Oferta</b> działa jak umowa: magnat, który ani razu nie zagłosuje przeciw, bierze nadanie i czek (i odrzuca kartę korzyści). Kto
                 choć raz zagłosuje przeciw, oddaje ofertę i zagrywa kartę korzyści.
               </p>
               <p>
-                <b>Weto</b> zrywa cały sejm. Kosztuje 5 d (+2 za każde wcześniejsze w epoce), zrywacz oddaje 3 posłów do puli, a król bierze posła
-                za każdą zerwaną ustawę. Ustawy z oporem ≥ 12 dają zrywaczowi +1 Estymy.
+                <b>Weto</b> zgłasza się po wszystkich głosowaniach, gdy wiadomo, co przejdzie. Może to zrobić każdy magnat, także ten, który
+                głosował ZA. Zrywa cały sejm: ustawy i oferty przepadają, a król bierze z puli posła za każdą ustawę. Zrywacz płaci 5 d (+2 za każdy
+                sejm zerwany wcześniej w epoce) i oddaje 3 posłów do puli. Dostaje +1 Estymy, jeśli przeszłaby ustawa z wydrukowanym oporem
+                co najmniej 12, a w innym razie traci 1.
+              </p>
+              <p>
+                <b>Ustawa przyjęta</b> przesuwa króla na torze, daje mu kartę nadań i działa od następnego sejmu. <b>Upadła</b> daje królowi posła z
+                puli, a każdy, kto głosował przeciw, oddaje mu 1 swojego i raz na epokę bierze +1 Estymy. Sejm, który coś uchwalił, przesuwa króla o
+                jeszcze 1 pole.
               </p>
             </>
           )}
@@ -235,7 +243,7 @@ function EndConditions({ s }: { s: GameState }) {
             <EsteemIcon size={24} /> 1. Złota wolność — koniec po 6. sejmie
           </div>
           <p>
-            <b>Kiedy:</b> po zakończeniu 6. sejmu — o ile król nie ogłosi wcześniej zamachu (może to zrobić jeszcze po zaciągu w 6. sejmie).
+            <b>Kiedy:</b> po zakończeniu 6. sejmu — o ile król nie ogłosi wcześniej zamachu.
           </p>
           <p>
             <b>Kto wygrywa:</b> porównuje się <b>pole króla na torze absolutyzmu</b> z <b>Estymą każdego magnata</b>. Wygrywa najwyższy wynik.
@@ -245,7 +253,7 @@ function EndConditions({ s }: { s: GameState }) {
             <li>
               <b>Remis króla z magnatem wygrywa magnat.</b> Król musi mieć wynik <i>wyższy</i> od najlepszego magnata.
             </li>
-            <li>Remis między magnatami: wyżej ten, kto ma mniej nadań od króla (mniej „sprzedał się” dworowi).</li>
+            <li>Remis między magnatami: wyżej ten, kto ma mniej nadań od króla (mniej „sprzedał się” dworowi). Jeśli i to nie rozstrzyga, dzielą miejsce.</li>
           </ul>
         </div>
 
@@ -254,11 +262,11 @@ function EndConditions({ s }: { s: GameState }) {
             <CrownIcon size={24} /> 2. Zamach stanu (król)
           </div>
           <p>
-            <b>Kiedy:</b> po zaciągu w każdym sejmie od <b>3. do 6.</b> Tylko jeśli w tym samym sejmie żaden magnat nie ogłosił rokoszu (rokosz ma
-            pierwszeństwo).
+            <b>Kiedy:</b> po rozliczeniu ofert i przed zaciągiem, w każdym sejmie od <b>3. do 6.</b> Także w sejmie, w którym upadł rokosz.
           </p>
           <p>
-            <b>Jak:</b> król atakuje wszystkich magnatów naraz. Siła króla + k6 kontra łączna siła magnatów + k6.
+            <b>Jak:</b> król atakuje wszystkich magnatów naraz. Siła króla + k6 kontra łączna siła magnatów + k6. Chorągwie i posłowie magnatów bronią się
+            sami, karty i dukaty każdy dokłada w tajemnicy.
           </p>
           <ul>
             <li>
@@ -266,6 +274,7 @@ function EndConditions({ s }: { s: GameState }) {
             </li>
             <li>
               <b>Zamach nieudany</b> → gra kończy się natychmiast, <b>król zajmuje ostatnie miejsce</b>, wygrywa magnat z najwyższą Estymą.
+              Kto poświęcił w obronie najwięcej (dodatnia Estyma kart + dukaty ÷ 4), dolicza +3.
             </li>
           </ul>
         </div>
@@ -275,21 +284,21 @@ function EndConditions({ s }: { s: GameState }) {
             <BannerIcon size={24} /> 3. Rokosz (magnat)
           </div>
           <p>
-            <b>Kiedy:</b> po zaciągu w sejmach <b>3.–5.</b>, <b>tylko raz na całą grę</b> (dla wszystkich magnatów łącznie). Gdy kilku chce naraz —
-            losuje się inicjatora.
+            <b>Kiedy:</b> po rozliczeniu ofert i przed zaciągiem w sejmach <b>3.–5.</b>, <b>tylko raz na całą grę</b> (dla wszystkich magnatów
+            łącznie). Gdy kilku chce naraz, pierwszeństwo ma siedzący najbliżej po lewej stronie króla.
           </p>
           <p>
             <b>Jak:</b> pozostali magnaci wybierają: przyłączają się, bronią króla (tylko stronnicy dworu, −1 Estymy) albo zachowują neutralność.
-            Siła rokoszan (inicjator +3, posłowie 3 = 1) + k6 kontra siła króla i obrońców + k6.
+            Siła rokoszan (posłowie 3 = 1, do tego wspólnie 1 za każde 3 żetony w puli) + k6 kontra siła króla i obrońców + k6.
           </p>
           <ul>
             <li>
-              <b>Rokosz udany</b> → gra kończy się natychmiast, <b>wygrywa rokoszanin z największą siłą</b> w starciu (przy remisie inicjator). Król
-              ostatni.
+              <b>Rokosz udany</b> → gra kończy się natychmiast, <b>wygrywa rokoszanin z największą siłą</b> w starciu; inicjator
+              dolicza w tym porównaniu +3 i wygrywa remisy. Za nim są pozostali rokoszanie, potem reszta magnatów, król jest ostatni.
             </li>
             <li>
-              <b>Rokosz nieudany</b> → gra <b>toczy się dalej</b>, ale wszyscy rokoszanie <b>odpadają</b>: tracą wszystko, ich posłowie wracają do
-              puli, a w końcowej klasyfikacji są na samym dole. Jeśli odpadną wszyscy magnaci — wygrywa król.
+              <b>Rokosz nieudany</b> → gra <b>toczy się dalej</b>, ale <b>odpada jego inicjator</b>: traci wszystko, a jego posłowie wracają do
+              puli. Przyłączeni zostają w grze, ale tracą zaangażowane siły i 2 Estymy.
             </li>
           </ul>
         </div>
@@ -376,7 +385,7 @@ function Resources() {
     {
       icon: <VetoIcon size={22} />,
       name: 'Weto',
-      text: 'Karta weta zrywa cały sejm: ustawy przepadają, oferty wracają do króla, a każdy magnat zagrywa kartę korzyści.',
+      text: 'Zgłaszane po głosowaniach, zrywa cały sejm: ustawy przepadają, oferty wracają do króla, a magnaci zagrywają karty korzyści (kto przyjął ofertę, może kartę odrzucić). Koszt: 5 d, +2 za każdy zerwany wcześniej sejm epoki, i 3 posłów.',
     },
   ];
   return (
