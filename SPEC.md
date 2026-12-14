@@ -1,6 +1,7 @@
 # Liberum Veto — specyfikacja aplikacji
 
-Przeglądarkowa symulacja gry planszowej *Liberum veto* (instrukcja: `Liberum veto – instrukcja.pdf`, wersja robocza 0.4).
+Przeglądarkowa symulacja gry planszowej *Liberum veto* według zasad **v0.4.1**.
+Źródło prawdy: [docs/ZASADY.md](docs/ZASADY.md) (zasady) i [docs/komponenty.json](docs/komponenty.json) (karty).
 Cel: **pokazać grę osobie postronnej** — użytkownik wybiera rolę (król albo jeden z rodów magnackich), pozostałe
 miejsca zajmują boty, a rozgrywka toczy się krok po kroku z czytelną kroniką wydarzeń i atrakcyjną oprawą.
 
@@ -23,85 +24,160 @@ Brak backendu. Jeśli kiedyś potrzebny będzie tryb sieciowy — silnik da się
 - Przełącznik **„Odsłoń tajemnice”**: pokazuje ukryte informacje (ręce, oferty, dukaty, Estymę) — przydatne przy prezentacji.
 - Tempo: przycisk **Dalej** po każdym kroku albo **autoodtwarzanie**.
 
-## 3. Zasady zaimplementowane (skrót instrukcji)
+## 3. Zasady zaimplementowane (skrót)
 
-- 100 posłów: król 15, magnaci 20 (4 graczy) / 15 (5 graczy), pula 25. Suma zawsze 100 (test).
-- Król: 15 dukatów, 6 chorągwi, czeki 0–10 (każda wartość raz na sejm), 4 karty „brak nadania”, 4 nadania na ręce, tor 0.
-- Rody: Radziwiłłowie 4 ch / 10 d (zaciąg 3 d = 2 ch), Potoccy 3 ch / 8 d (+3 głosy przy ustawach ⚔),
-  Czartoryscy 1 ch / 7 d (raz na sejm podgląd cudzej oferty), Lubomirscy 2 ch / 6 d (weto 2 d taniej). Każdy 3 Estymy startowe.
-- 6 sejmów w 3 epokach. Sejm = 8 kroków: dochód i poselstwo → porządek obrad (3 → 2) → draft (1. sejm epoki) →
-  oferty → negocjacje → głosowanie i weto → rozliczenie → zaciąg. Od 3. sejmu: rokosz / zamach.
-- Głosowanie: `ZA > PRZECIW + min(OPÓR, pula)`; remis = upada. Ani razu przeciw = przyjęcie oferty.
-- Przyjęcie oferty: nadanie jawnie, dukaty z czeku, odrzucenie karty korzyści. Odrzucenie: zagranie karty korzyści.
-- Weto: 5 d + 2 za każde wcześniejsze weto w epoce (Lubomirscy −2), 3 posłów do puli, obie ustawy upadają,
-  król bierze 1 posła z puli za każdą zerwaną ustawę i nie dostaje pola za niezerwany sejm, +1 Estymy za weto przeciw ustawie z oporem ≥ 12.
-- Rozliczenie w 6 krokach (ustawy przyjęte, upadłe, premia za blokadę, oferty, niezerwany sejm, progi 22/28/34 posłów).
-- Czek bez pokrycia: król oddaje skarb, brak → Estyma magnata (4 d = 1), król traci pola zdobyte w tym sejmie i jeszcze 3.
-- Koniec epoki: żołd (magnat 1 d / 2 ch w górę, król 1 d / 3 ch), przepadają karty z ręki.
-- Rokosz (po sejmach 3–5, raz na grę) i zamach (po sejmach 3–6): tajne zaangażowanie, siła, 1k6 vs 1k6, straty.
-- Wynik: magnat = 3 + znaczniki + Estyma kart + Estyma nadań + fundacje (dukaty i rezerwy / 4); król = tor; remis → magnat.
+- **Przygotowanie:** 100 posłów: król 15, magnaci po 20 (4 graczy) albo 15 (5 graczy), pula 25. Suma zawsze wynosi 100 (test).
+  Król: 15 dukatów, 6 chorągwi, 4 nadania, czeki 0–10, tor 0. Każdy magnat zaczyna z 3 Estymy.
+- **Rody:** Radziwiłłowie 10 d / 4 ch (zaciąg 3 d = 2 ch), Potoccy 8 d / 3 ch (+3 głosy przy ustawach wojskowych),
+  Czartoryscy 7 d / 1 ch (podgląd jednej cudzej oferty na sejm), Lubomirscy 6 d / 2 ch (weto −2 d).
+- **Przebieg sejmu** (6 sejmów w 3 epokach):
+  1. Dochód króla (4 d + I.3), dochód magnatów z nadań, cło II.2, podskarbiostwo, poselstwo (Morowe powietrze: 2 d albo 1 chorągiew).
+  2. Porządek obrad: król ogląda 3 wierzchnie ustawy epoki, wybiera 2 i kolejność głosowania; trzecia wraca na wierzch.
+     Laska marszałkowska może zdjąć jedną ustawę.
+  3. Draft kart korzyści (pierwszy sejm epoki).
+  4. Oferty: nadanie albo „brak nadania” i czek. Suma chorągwi w nadaniach nie przekracza chorągwi króla.
+  5. Negocjacje.
+  6. Głosowanie po kolei nad każdą ustawą, wynik po każdej; remis rozstrzyga pieczęć kanclerska. Potem jednoczesna decyzja o wecie.
+  7. Karta korzyści i rozliczenie. Od 3. sejmu: rokosz, a potem zamach.
+  8. Zaciąg; po sejmach 2 i 4 żołd (magnat 1 d za 2 ch, król 1 d za 3 ch, w górę).
+- **Głosowanie:** `ZA > PRZECIW + OPÓR`. Opór = wydrukowany + poselstwo + KEN + łańcuch, w granicach od 0 do liczby żetonów w puli.
+- **Ustawa przyjęta:** tor, skutek, dyrektywa, 1 karta nadań dla króla. Sejm, który coś uchwalił: tor +1.
+- **Ustawa upadła:** król +1 poseł z puli; każdy blokujący oddaje królowi 1 posła (raz na sejm) i bierze +1 Estymy (raz na epokę).
+  Upadłe i zerwane ustawy idą na spód stosu epoki.
+- **Weto:** 5 d + 2 za każdy sejm zerwany wcześniej w epoce i 3 posłów do puli. +1 Estymy, gdy przeszłaby ustawa z wydrukowanym oporem ≥ 12,
+  w przeciwnym razie −1. Oferty przepadają; kto przyjął ofertę, może kartę odrzucić zamiast zagrać.
+- **Czek bez pokrycia:** cały skarb dla magnata, brakująca kwota jako Estyma (4 d = 1, w górę), król traci zysk toru z sejmu i 3 pola.
+- **Siła w starciu:** chorągwie jawne i ukryte, posłowie ÷ 5 (rokoszanie ÷ 3), dukaty ÷ 3, buława wielka +2; król: tor ÷ 3 i ustawy
+  I.1 (+3), II.3 (+2), III.6 (+4); rokoszanie wspólnie: pula ÷ 3. Potem po 1k6 na stronę.
+- **Rokosz** (sejmy 3–5, raz na grę): po wygranej rokoszanie zajmują pierwsze miejsca według siły (inicjator +3 tylko w tym porównaniu).
+  Po przegranej odpada inicjator, a przyłączeni tracą zaangażowane siły i 2 Estymy.
+- **Zamach** (od 3. sejmu, raz na grę, także po upadłym rokoszu): kończy grę. Po obronie +3 Estymy dla magnata, który poświęcił najwięcej.
+- **Wynik:** magnat = 3 + znaczniki + Estyma kart i nadań + fundacje (dukaty i rezerwy ÷ 4, w dół); król = tor.
+  Remis: magnat przed królem, między magnatami mniej nadań, a potem wspólne miejsce.
 
-### Uproszczenia i doprecyzowania (do przedyskutowania przy prototypie)
+### Rozstrzygnięcia ustalone z autorem
 
-1. Karta korzyści do zagrania/odrzucenia wybierana jest razem z głosami (w grze fizycznej — w rozliczeniu).
-2. Gdy weto zgłosi kilku magnatów, każdy płaci i oddaje posłów (koszt rośnie dla kolejnych w kolejności stołu).
-3. Ukryte chorągwie „tylko w obronie” liczą się, gdy magnat broni się (zamach) lub broni króla (rokosz).
-4. Negocjacje są deklaratywne: gracze wygłaszają (niewiążące) zapowiedzi wybrane z listy; boty też blefują.
-5. Rokosz rozpatrywany jest przed zamachem; po rokoszu w tym samym oknie nie ma zamachu.
-6. Po rokoszu remis sił rokoszan: wyżej inicjator, potem kolejność stołu.
-7. Gdy sejm zostanie zerwany, każdy magnat automatycznie zagrywa swoją najkorzystniejszą kartę korzyści
-   (wybór z głosowania dotyczył przyjęcia/odrzucenia oferty, które po wecie nie następuje).
-8. Czek bez pokrycia: brakująca kwota zamieniana jest na Estymę z zaokrągleniem w górę.
-9. Balans botów (200 symulacji): król wygrywa ok. 38% gier, rokosz pojawia się w ok. 20% gier, zamach sporadycznie.
+1. Ustawa, która wygrała głosowanie, działa dopiero od rozliczenia: łańcuchy i KEN obniżają opór od następnego sejmu.
+2. Gdy w grze są dwie laski marszałkowskie, z obrad schodzi najwyżej jedna ustawa na sejm; pierwszeństwo ma magnat bliżej lewej strony króla.
+3. Gdy dwaj magnaci mają pieczęć kanclerską, remis rozstrzyga ten bliżej lewej strony króla.
 
-## 4. Zawartość talii (zaprojektowana — w instrukcji brak pełnych list)
+### Uproszczenia
 
-### Ustawy
+1. Negocjacje są deklaratywne: gracze wybierają niewiążące wypowiedzi z listy; boty też blefują.
+2. Skarb króla jest w aplikacji jawny.
+3. Morowe powietrze: kto nie ma ani 2 dukatów, ani chorągwi, płaci tyle, ile ma.
+4. Rezerwa z karty obrońcy króla użyta w rokoszu jest wydana: karta wraca do niego bez dukatów.
+5. Poświęcenie w zamachu liczy się bez zaokrąglania; gdy nikt nic nie poświęcił, premii nie ma.
+6. Remis sił wśród przyłączonych rokoszan rozstrzyga kolejność przy stole.
+7. Na początku epoki tasuje się wszystkie karty korzyści, które nie leżą przed magnatami, także wcześniej odrzucone.
 
-| Kod | Nazwa | Znak | Opór | Tor | Od razu | Dyrektywa |
-|---|---|---|---|---|---|---|
-| I.1 | Elekcja vivente rege | | 18 | +4 | król +2 posłów z puli | król dobiera +1 nadanie co sejm |
-| I.2 | Wojska saskie | ⚔ | 10 | +2 | król +4 chorągwie | zaciąg króla 1 d = 1 ch |
-| I.3 | Stały komput | ⚔ | 6 | +1 | król +2 chorągwie | żołd króla 1 d za każde 4 ch |
-| I.4 | Podatek podymny | ⛁ | 8 | +2 | król +5 dukatów | dochód króla +1 |
-| I.5 | Trybunał Skarbowy | ⛁ | 12 | +2 | każdy magnat płaci 2 d do banku | weto droższe o 1 d |
-| II.1 | Komisja Skarbu | ⛁ | 10 | +3 | król +6 dukatów | dochód króla +2 |
-| II.2 | Komisja Wojskowa | ⚔ | 12 | +3 | król +3 chorągwie | Potoccy tracą +3 głosy |
-| II.3 | Szkoła Rycerska | ⚔ | 8 | +2 | król dobiera 1 nadanie | zaciąg króla 3 d = 2 ch |
-| II.4 | Prawo o miastach | | 11 | +3 | król +2 posłów z puli | upadła ustawa daje królowi 2 posłów |
-| II.5 | Ograniczenie liberum veto | | 14 | +4 | — | weto droższe o 3 d |
-| II.6 | Cło generalne | ⛁ | 9 | +2 | król +4 dukaty | dochód króla +1 |
-| III.1 | Ustawa Rządowa | | 20 | +6 | — | weto zniesione |
-| III.2 | Aukcja wojska | ⚔ | 15 | +4 | król +6 chorągwi | — |
-| III.3 | Ofiara dziesiątego grosza | ⛁ | 13 | +4 | każdy magnat oddaje królowi do 3 d | — |
-| III.4 | Prawo o sejmikach | | 12 | +3 | król +3 posłów z puli | opór kolejnych ustaw −2 |
-| III.5 | Straż Praw | | 14 | +4 | — | król dobiera +1 nadanie co sejm |
-| III.6 | Sukcesja tronu | | 18 | +5 | — | tor ÷ 2 (zamiast ÷ 3) w starciu |
+### Problemy w zasadach do rozwiązania
 
-### Poselstwa (10, jedno na sejm)
-Poselstwo rosyjskie (opór +3) · Traktat pokojowy (zakaz zaciągu) · Poselstwo francuskie (każdy magnat +2 d) ·
-Poselstwo pruskie (weto tańsze o 2 d) · Nuncjusz papieski (weto droższe o 2 d) · Najazd tatarski (ustawy ⚔ opór −4) ·
-Nieurodzaj (król bez dochodu) · Poselstwo austriackie (król +1 nadanie) · Sejmiki gardłują (ustawy ⛁ opór +4) ·
-Poselstwo tureckie (każdy +1 chorągiew za darmo).
+- **II.6 (Rada Nieustająca) i III.6 (Dziedziczność tronu) nigdy nie trafiają na obrady.** W pierwszym sejmie epoki król widzi ustawy nr 1–3,
+  w drugim odłożoną trzecią oraz nr 4–5. III.6 wymaga też III.5, która pojawia się dopiero w ostatnim sejmie.
+- **Dyrektywy ustaw III.4 i III.5 nie zdążą zadziałać**, bo obie pojawiają się najwcześniej w 6. sejmie.
+- **Zamach prawie się nie opłaca:** wszyscy magnaci bronią się naraz, a ich jawna siła zwykle dorównuje sile króla.
+- **Rokosz całego stołu jest bardzo silny**, bo przyłączeni niewiele ryzykują, a szlachta z puli dokłada zwykle 5–8 siły.
+
+## 4. Zawartość talii
+
+Test `tests/decks.test.ts` pilnuje zgodności `src/engine/data.ts` z `docs/komponenty.json`.
+
+### Ustawy (17, w kolejności numerów)
+
+Typy: W — wojskowa, S — skarbowa, U — ustrojowa.
+
+| Kod | Nazwa | Typ | Opór | Tor | Od razu | Dyrektywa | Łańcuch |
+|---|---|---|---|---|---|---|---|
+| I.1 | Elekcja vivente rege | U | 15 | +4 | Każdy magnat, który głosował „przeciw”, bierze 1 znacznik Estymy | Król ma +3 siły w zamachu i w obronie przed rokoszem | — |
+| I.2 | Wojska saskie w Koronie | W | 10 | +2 | Król bierze z banku 4 chorągwie | Zaciąg króla: 1 dukat = 1 chorągiew | — |
+| I.3 | Stały komput wojska | W | 6 | +2 | Każdy magnat płaci 2 dukaty do skarbu króla | Król dostaje 2 dukaty na początku każdego sejmu. Zaciągiem za dukaty dochodzi najwyżej do 12 chorągwi; chorągwie ze stronnictwa i z ustaw nie podlegają limitowi | — |
+| I.4 | Aukcja wojska | W | 9 | +3 | Król bierze z banku 3 chorągwie | Znosi limit chorągwi króla z ustawy I.3 | −3 po I.3 |
+| I.5 | Pogłówne generalne | S | 7 | +2 | Każdy magnat płaci do skarbu króla 1 dukat za każde pełne 10 posłów | — | — |
+| II.1 | Komisje Skarbu i Wojska | U | 9 | +3 | Każdy magnat z tytułem wojskowym (buławą) oddaje królowi 1 chorągiew | Zdolności buław przestają działać | — |
+| II.2 | Cło generalne | S | 8 | +2 | — | Na początku każdego sejmu każdy magnat płaci 1 dukat do skarbu króla | — |
+| II.3 | Szkoła Rycerska | W | 3 | +1 | — | Król ma +2 siły w zamachu i w obronie przed rokoszem | — |
+| II.4 | Reforma monetarna | S | 4 | +2 | Król bierze z banku 4 dukaty | — | — |
+| II.5 | Komisja Edukacji Narodowej | U | 6 | +2 | — | Opór wszystkich kolejnych ustaw −2 | — |
+| II.6 | Rada Nieustająca | U | 7 | +3 | — | Król dobiera 1 dodatkową kartę nadań na każdy sejm | — |
+| III.1 | Aukcja wojska do 100 tysięcy | W | 8 | +4 | Król bierze z banku 5 chorągwi | — | −3 po II.1 |
+| III.2 | Ofiara dziesiątego grosza | S | 10 | +3 | Każdy magnat płaci do skarbu króla 1 dukat za każde pełne 5 posłów | — | −3 po II.2 |
+| III.3 | Prawo o sejmikach | U | 9 | +3 | Każdy magnat oddaje do puli 1/4 swoich posłów (w dół) | — | — |
+| III.4 | Prawo o miastach | U | 6 | +2 | — | Upadła ustawa daje królowi 2 posłów z puli zamiast 1 | — |
+| III.5 | Zniesienie liberum veto | U | 14 | +5 | — | Weto znika: sejmu nie można już zerwać | −4 po III.3 |
+| III.6 | Dziedziczność tronu | U | 16 | +5 | — | Król ma +4 siły w zamachu i w obronie przed rokoszem | −4 po I.1; wymaga III.5 |
+
+### Poselstwa (8, w grze 6)
+
+| Poselstwo | Efekt w tym sejmie |
+|---|---|
+| Poselstwo rosyjskie | Opór wszystkich ustaw +3 |
+| Poselstwo pruskie | Zaciąg dla wszystkich: 3 dukaty = 2 chorągwie |
+| Poselstwo austriackie | Koszt weta −2 |
+| Poselstwo francuskie | Król dobiera 1 dodatkowe nadanie |
+| Wojna na granicy | Opór ustaw wojskowych −3. Jeśli na obradach jest ustawa wojskowa, sejmu nie można zerwać |
+| Morowe powietrze | Każdy gracz płaci 2 dukaty albo rozpuszcza 1 chorągiew |
+| Burzliwe sejmiki | Opór wszystkich ustaw +2. Koszt weta −1 |
+| Traktat pokojowy | Zaciąg niedozwolony |
 
 ### Nadania (30)
-Buława wielka ×2 (+2 posłów, +2 ch, +1 E, +2 siły w starciu) · Buława polna ×3 (+2 posłów, +2 ch) ·
-Pieczęć kanclerska ×2 (+3 posłów, +1 E) · Podskarbiostwo ×2 (+2 posłów, +3 d) · Województwo ×5 (+2 posłów, +1 E) ·
-Kasztelania ×5 (+1 poseł, +1 E) · Starostwo ×7 (+2 posłów, +1 ch) · Order Orła Białego ×4 (+2 E).
 
-### Karty korzyści (36)
-- **Obcy dwór** ×12 (Rosja, Prusy, Austria, Francja, Saksonia, Porta): +3…+5 ukrytych chorągwi, −1…−2 Estymy, czasem rezerwa dukatów.
-- **Szlachta** ×12: +1…+2 Estymy, 0…+1 chorągwi lub +3 chorągwie tylko w obronie.
-- **Mieszana** ×12: +1…+3 chorągwie i rezerwa 2…5 dukatów (do fundacji i szybkiego zaciągu).
+| Nadanie | Szt. | Posłowie z puli | Chorągwie od króla | Zdolność |
+|---|---|---|---|---|
+| Dzierżawa królewszczyzny | 5 | — | — | Stały dochód: +1 dukat z banku na początku każdego sejmu |
+| Starostwo grodowe | 4 | 2 | — | Stały dochód: +1 dukat z banku na początku każdego sejmu |
+| Województwo | 3 | 3 | — | +1 Estymy (godność senatorska) |
+| Kasztelania | 4 | 1 | — | +1 Estymy (godność senatorska) |
+| Chorągiew pancerna | 2 | — | 2 | Bez zdolności |
+| Buława polna | 2 | — | 2 | +3 głosy przy ustawach wojskowych (W) |
+| Buława wielka | 1 | 1 | 3 | +2 siły w starciu |
+| Pieczęć kanclerska | 2 | 2 | — | Rozstrzyga remis w głosowaniu |
+| Laska marszałkowska | 2 | 1 | — | Raz na sejm, po porządku obrad, zdejmuje jedną ustawę z obrad: wraca na wierzch stosu epoki, a w 2. sejmie epoki odpada |
+| Podskarbiostwo | 1 | 1 | — | Na początku każdego sejmu bierze 1 dukat ze skarbu króla |
+| Order Orła Białego | 2 | 1 | — | +2 Estymy |
+| Protekcja królewska | 2 | — | — | Raz w grze anuluje koszt weta |
+
+### Karty korzyści (36 = 12 wzorów × 3)
+
+| Kod | Grupa | Chorągwie | Estyma | Dukaty | Warunek |
+|---|---|---|---|---|---|
+| O1 | Obcy dwór | 4 | −2 | 0 | w rokoszu prosto z ręki |
+| O2 | Obcy dwór | 3 | −1 | 0 | w rokoszu prosto z ręki |
+| O3 | Obcy dwór | 2 | −2 | 4 | w rokoszu prosto z ręki |
+| O4 | Obcy dwór | 0 | −1 | 6 | w rokoszu prosto z ręki |
+| O5 | Obcy dwór | 5 | −3 | 0 | chorągwie tylko w rokoszu; w rokoszu prosto z ręki |
+| S1 | Szlachta | 0 | 2 | 0 | — |
+| S2 | Szlachta | 1 | 1 | 0 | — |
+| S3 | Szlachta | 2 | 1 | 0 | chorągwie tylko w obronie przed zamachem |
+| S4 | Szlachta | 0 | 1 | 2 | — |
+| S5 | Szlachta | 3 | 0 | 0 | chorągwie tylko w obronie przed zamachem |
+| M1 | Mieszana | 1 | 0 | 3 | — |
+| M2 | Mieszana | 2 | −1 | 2 | — |
 
 ## 5. Boty
 
-Heurystyki z elementem losowości („charakter” bota: chciwość, odwaga):
-- **Król**: wybiera ustawy wg `tor − szansa porażki`, rozdziela nadania i czeki tak, by kupić „języczek u wagi”, nigdy nie
-  wystawia czeków bez pokrycia, zbroi się przed zamachem, ogłasza zamach przy dużej przewadze.
-- **Magnat**: porównuje wartość oferty (czek, nadanie, pozbycie się słabej karty) z wartością blokady (premia, hamowanie
-  toru króla względem własnej Estymy); liczy, że inni zablokują (gapowicz); czasem wetuje; rzadko ogłasza rokosz.
-- Negocjacje: boty wygłaszają zapowiedzi, które z pewnym prawdopodobieństwem są blefem.
+Boty znają swój stan i tylko jawne informacje o rywalach: znaczniki, nadania, chorągwie, posłów i średnio +0,5 Estymy za każdą
+zakrytą kartę. Pilnuje tego test `tests/bots.test.ts`. Każdy bot ma „charakter” (chciwość, odwaga, prawdomówność).
+
+- **Król** wybiera ustawy według toru i szansy przejścia, unika ważnych reform (opór ≥ 12), gdy weto jest tanie. Przy ofertach sprawdza
+  każdą grupę magnatów, szacuje szansę przyjęcia i odejmuje punkty oddane rywalom, zwłaszcza liderowi. Zamach ogłasza tylko przy wysokiej szansie.
+- **Magnat** porównuje ofertę z wartością karty i premii za blokadę, liczy, jak jego głosy zmieniają szansę ustawy, i nie koronuje króla
+  w pojedynkę. Wetuje, gdy strata rywali jest większa niż koszt, a w ostatnim sejmie liczy, że zrobi to ktoś inny.
+- **Rokosz** ogłasza odważny magnat, który przegrywa na punkty i ma szansę na wygraną; przyłączają się inni przegrywający.
+- **Obrona przed zamachem:** lider angażuje najwięcej, pozostali tyle, ile potrzeba do bezpiecznej przewagi.
+
+### Balans (200 gier botów, `npm test`)
+
+| Wskaźnik | Aplikacja | Symulacje „na papierze” |
+|---|---|---|
+| Wygrane króla | 20% (wszystkie na punkty) | ok. 40–60% |
+| Wygrane magnatów na punkty | 66% | |
+| Udane / przegrane rokosze | 14% / 2% gier | |
+| Średni tor króla | 10,7 | 8–16 |
+| Przyjęte ustawy na grę | 4,1 z 11,2 głosowanych | 2–4 z 12 |
+| Zerwane sejmy na grę | 1,5 | |
+
+Król wygrywa rzadziej niż na papierze głównie przez ostatni sejm: gdy ma objąć prowadzenie, któryś z magnatów zwykle zrywa obrady.
 
 ## 6. Interfejs
 
@@ -109,20 +185,21 @@ Heurystyki z elementem losowości („charakter” bota: chciwość, odwaga):
 - **Stół**: tor absolutyzmu (złote pola co 5), plansza sejmu (2 ustawy, poselstwo, pula posłów, dyrektywy),
   panele graczy (herb, posłowie, chorągwie, nadania jawnie, zagrane karty zakryte, ukryte zasoby za „zasłonką”),
   panel decyzji (kontekstowy dla bieżącego kroku), kronika po prawej, pasek 8 kroków sejmu.
-- **Momenty dramatyczne**: odkrycie głosów (słupki ZA vs PRZECIW + OPÓR), odkrycie ofert (odwracanie kart), weto,
+- **Momenty dramatyczne**: odkrycie głosów po każdej ustawie (słupki ZA vs PRZECIW + OPÓR), krok „Nie pozwalam?”, odkrycie ofert,
   rzut kośćmi w starciu, ekran końcowy z rankingiem.
-- **Pomoc**: przycisk „Zasady” z krótkim streszczeniem i opisem bieżącego kroku.
+- **Pomoc**: odprawa na start, pasek celu, rady przy decyzjach, dymki i okno „Zasady i porady” z zakładkami.
 
 ## 7. Struktura kodu
 
 ```
 src/
-  engine/   types.ts, data.ts (talie), rng.ts, setup.ts, game.ts (maszyna stanów), rules.ts (głosowanie, siła, wynik)
+  engine/   types.ts, data.ts (talie), rng.ts, game.ts (maszyna stanów), rules.ts (głosowanie, weto, siła, wynik)
   ai/       bots.ts
   art/      icons.tsx, heraldry.tsx, cardArt.tsx
   ui/       komponenty ekranów i paneli
   App.tsx, main.tsx, styles.css
-tests/      engine.test.ts (symulacje)
+tests/      testy zasad (talie, dochód, ustawy, weto, starcia, boty) i engine.test.ts (200 gier botów)
+docs/       ZASADY.md, komponenty.json, PLAN.md
 ```
 
 ## 8. Uruchomienie
