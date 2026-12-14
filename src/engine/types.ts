@@ -151,7 +151,8 @@ export type RokoszSide = 'join' | 'defend' | 'neutral';
 
 export type Decision =
   | { kind: 'plague'; pay: boolean }
-  | { kind: 'agenda'; keep: [number, number] }
+  /** Indices into agendaOptions, in the order the king wants the laws voted on. */
+  | { kind: 'agenda'; keep: number[] }
   | { kind: 'draft'; keepId: string }
   | { kind: 'offers'; offers: Partial<Record<HouseId, { grantId: string | null; check: number }>> }
   | { kind: 'negotiation'; speech: string; peek?: HouseId }

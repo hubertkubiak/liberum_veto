@@ -68,10 +68,21 @@ export function upkeep(role: Role, banners: number): number {
   return Math.ceil(banners / (role === 'king' ? KING_UPKEEP_PER : MAGNATE_UPKEEP_PER));
 }
 
+/** Laws join `directives` at settlement, so a law voted through earlier in the same sejm does not count yet. */
+export function lawPassed(s: GameState, code: string): boolean {
+  return s.directives.some((l) => l.code === code);
+}
+
+/** A law with an unmet hard requirement cannot be put on the agenda. */
+export function lawAvailable(s: GameState, law: LawCard): boolean {
+  return !law.requires || lawPassed(s, law.requires);
+}
+
 /** Resistance actually applied this sejm (capped by the pool). */
 export function effectiveResistance(s: GameState, law: LawCard): number {
   let r = law.resistance + (s.envoy?.resistanceMod ?? 0) + directiveSum(s, 'resistanceMod');
   if (law.tag === 'military') r += s.envoy?.militaryResistanceMod ?? 0;
+  if (law.chain && lawPassed(s, law.chain.ifPassed)) r += law.chain.resistance;
   return Math.max(0, Math.min(r, s.pool));
 }
 

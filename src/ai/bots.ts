@@ -6,6 +6,7 @@ import {
   cardBanners,
   effectiveResistance,
   isCourtier,
+  lawAvailable,
   mag,
   magnateScore,
   maxMuster,
@@ -97,12 +98,11 @@ function plaguePays(s: GameState, role: Role): boolean {
 // ---------------------------------------------------------------- king
 
 function kingAgenda(s: GameState, r: () => number): Decision {
-  const opts = s.agendaOptions;
-  const scored = opts.map((l, i) => ({ i, v: l.track * 1.2 - effectiveResistance(s, l) * 0.25 + r() * 0.8 }));
+  const scored = s.agendaOptions
+    .map((l, i) => ({ l, i, v: l.track * 1.2 - effectiveResistance(s, l) * 0.25 + r() * 0.8 }))
+    .filter((x) => lawAvailable(s, x.l));
   scored.sort((a, b) => b.v - a.v);
-  const keep = scored.slice(0, 2).map((x) => x.i).sort() as [number, number];
-  if (keep.length < 2) keep.push(keep[0] === 0 ? 1 : 0);
-  return { kind: 'agenda', keep };
+  return { kind: 'agenda', keep: scored.slice(0, 2).map((x) => x.i) };
 }
 
 function kingOffers(s: GameState, r: () => number): Decision {

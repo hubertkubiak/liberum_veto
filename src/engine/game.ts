@@ -20,6 +20,7 @@ import {
   effectiveResistance,
   failedLawDeputies,
   grantsToDraw,
+  lawAvailable,
   isCourtier,
   kingIncome,
   mag,
@@ -43,6 +44,7 @@ import type {
   GameResult,
   GameState,
   HouseId,
+  LawCard,
   LogEntry,
   MagnateState,
   Phase,
@@ -410,15 +412,14 @@ function decision<K extends Decision['kind']>(s: GameState, r: Role, kind: K) {
 }
 
 function resolveAgenda(s: GameState) {
-  const d = decision(s, 'king', 'agenda');
   const opts = s.agendaOptions;
-  let keep = d?.keep ?? [0, 1];
-  if (opts.length <= 2) keep = [0, 1];
-  const [a, b] = keep;
-  s.agenda = [opts[a], opts[b]].filter(Boolean);
-  const rejected = opts.filter((_, i) => i !== a && i !== b);
-  s.lawDecks[s.era].push(...rejected);
-  for (const r of rejected) log(s, `Król odkłada pod stos: ${r.code} ${r.name}.`, 'info', 'king');
+  const allowed = opts.map((_, i) => i).filter((i) => lawAvailable(s, opts[i]));
+  const wanted = (decision(s, 'king', 'agenda')?.keep ?? []).filter((i) => allowed.includes(i));
+  const keep = [...new Set([...wanted, ...allowed])].slice(0, 2);
+  s.agenda = keep.map((i) => opts[i]);
+  const rest = opts.filter((_, i) => !keep.includes(i));
+  s.lawDecks[s.era].unshift(...rest);
+  for (const r of rest) log(s, `Na wierzch stosu wraca: ${r.code} ${r.name}.`, 'info', 'king');
   log(s, `Na obradach: ${s.agenda.map((l) => `${l.code} ${l.name} (opór ${effectiveResistance(s, l)}, tor +${l.track})`).join(' oraz ')}.`, 'info', 'king');
 }
 
@@ -524,6 +525,31 @@ function benefitValue(c: BenefitCard) {
   return c.esteem * 1.5 + c.banners * 0.3 + c.reserve * 0.25;
 }
 
+function applyImmediate(s: GameState, law: LawCard, against: HouseId[]) {
+  const im = law.immediate;
+  if (im.kingBanners) s.king.banners += im.kingBanners;
+  if (im.kingDucats) s.king.ducats += im.kingDucats;
+  for (const h of activeHouses(s)) {
+    const m = mag(s, h);
+    if (im.magnatesPayKing) payKing(s, h, im.magnatesPayKing);
+    if (im.magnatesPayKingPerFullDeputies) {
+      const { per, ducats } = im.magnatesPayKingPerFullDeputies;
+      payKing(s, h, Math.floor(m.deputies / per) * ducats);
+    }
+    if (im.militaryTitleHoldersGiveKingBanners && m.grants.some((g) => g.militaryTitle)) {
+      const given = Math.min(m.banners, im.militaryTitleHoldersGiveKingBanners);
+      m.banners -= given;
+      s.king.banners += given;
+    }
+    if (im.magnatesReturnDeputiesToPool) {
+      const back = Math.floor(m.deputies * im.magnatesReturnDeputiesToPool.fraction);
+      m.deputies -= back;
+      s.pool += back;
+    }
+    if (im.esteemForAgainstVoters && against.includes(h)) m.esteemTokens += im.esteemForAgainstVoters;
+  }
+}
+
 function settle(s: GameState) {
   const rv = s.reveal!;
   const act = activeHouses(s);
@@ -562,15 +588,11 @@ function settle(s: GameState) {
     // 1. passed laws
     s.agenda.forEach((law, i) => {
       if (!rv.tallies[i].passed) return;
-      const im = law.immediate;
-      if (im.kingBanners) s.king.banners += im.kingBanners;
-      if (im.kingDucats) s.king.ducats += im.kingDucats;
-      for (const h of act) {
-        if (im.magnatesPayKing) payKing(s, h, im.magnatesPayKing);
-      }
       s.directives.push(law);
       moveTrack(law.track);
-      log(s, `${law.code} ${law.name} przyjęta: król +${law.track} na torze. ${law.immediateText !== '—' ? law.immediateText + '.' : ''}`, 'drama', 'king');
+      log(s, `${law.code} ${law.name} przyjęta: król +${law.track} na torze i 1 karta nadań. ${law.immediateText !== '—' ? law.immediateText + '.' : ''}`, 'drama', 'king');
+      drawGrants(s, 1);
+      applyImmediate(s, law, act.filter((h) => !rv.votes[h]!.votes[i]));
     });
     // 2. failed laws
     const failed = rv.tallies.filter((t) => !t.passed).length;
@@ -630,6 +652,8 @@ function settle(s: GameState) {
       log(s, `Kara za czek bez pokrycia: król traci ${lose} pól toru.`, 'drama', 'king');
     }
   }
+  // Failed and vetoed laws go under the era's deck and may come back.
+  s.lawDecks[s.era].push(...s.agenda.filter((l) => !s.directives.includes(l)));
   // 6. court party thresholds
   for (const t of COURT_THRESHOLDS) {
     if (s.king.deputies >= t && !s.king.thresholdsReached.includes(t)) {

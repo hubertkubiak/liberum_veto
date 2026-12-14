@@ -44,6 +44,9 @@ function Chip({ children, tone, tip }: { children: ReactNode; tone?: string; tip
   );
 }
 
+/** Number with a typographic minus, as printed on the cards. */
+const minus = (n: number) => String(n).replace('-', '−');
+
 export function LawCardView({ law, resistance, ...c }: Common & { law: LawCard; resistance?: number }) {
   return (
     <Frame kind="law" {...c}>
@@ -83,6 +86,16 @@ export function LawCardView({ law, resistance, ...c }: Common & { law: LawCard; 
         {law.directiveText !== '—' && (
           <p>
             <b>Dyrektywa:</b> {law.directiveText}
+          </p>
+        )}
+        {law.chain && (
+          <p>
+            <b>Łańcuch:</b> opór {minus(law.chain.resistance)} po przyjęciu {law.chain.ifPassed}
+          </p>
+        )}
+        {law.requires && (
+          <p>
+            <b>Wymaga:</b> {law.requires}
           </p>
         )}
       </div>

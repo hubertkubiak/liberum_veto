@@ -48,3 +48,27 @@ export const all = (s: GameState, d: Decision): Moves => Object.fromEntries(s.ho
 export function totalDeputies(s: GameState): number {
   return s.king.deputies + s.pool + s.houses.reduce((a, h) => a + s.magnates[h]!.deputies, 0);
 }
+
+export interface SejmSetup {
+  laws: string[];
+  /** Indices of laws each house votes against; everybody else votes ZA. */
+  against?: Partial<Record<HouseId, number[]>>;
+  offers?: GameState['offers'];
+}
+
+/** Votes on the given laws and stops right after settlement. */
+export function holdSejm(state: GameState, { laws, against = {}, offers = {} }: SejmSetup): GameState {
+  let s = structuredClone(state);
+  s.agenda = laws.map(law);
+  s.offers = Object.fromEntries(s.houses.map((h) => [h, offers[h] ?? { grant: null, check: 0 }]));
+  s.phase = 'voting';
+  s.waitingFor = [...s.houses];
+  s.pending = {};
+  const moves: Moves = {};
+  for (const h of s.houses) {
+    const votes = [0, 1].map((i) => !against[h]?.includes(i)) as [boolean, boolean];
+    moves[h] = { kind: 'vote', vote: { votes, veto: false, cardId: null } };
+  }
+  s = step(s, moves);
+  return step(s);
+}
