@@ -3,6 +3,7 @@ import { hashSeed, makeRand } from '../engine/rng';
 import {
   activeHouses,
   attackChance,
+  cardBanners,
   effectiveResistance,
   isCourtier,
   mag,
@@ -12,6 +13,7 @@ import {
   vetoBanned,
   vetoCost,
   voteWeight,
+  type StrengthCtx,
 } from '../engine/rules';
 import type {
   BenefitCard,
@@ -30,7 +32,14 @@ export function cardValue(c: BenefitCard): number {
 }
 
 export function grantValue(g: GrantCard): number {
-  return g.esteem * 1.5 + g.deputies * 0.35 + g.banners * 0.3 + g.ducats * 0.25 + g.strength * 0.4;
+  return (
+    g.esteem * 1.5 +
+    g.deputies * 0.35 +
+    g.banners * 0.3 +
+    (g.incomePerSejm ?? 0) * 0.75 +
+    (g.conflictStrength ?? 0) * 0.4 +
+    (g.militaryVoteBonus ?? 0) * 0.1
+  );
 }
 
 function pick<T>(arr: T[], r: () => number): T {
@@ -239,9 +248,9 @@ function muster(s: GameState, role: Role, r: () => number): Decision {
   const t = s.traits[role]!;
   if (role === 'king') {
     // Deterrence: keep the king's strength above the strongest possible rebel.
-    const kingNow = strength(s, 'king', fullCommit(s, 'king', false)).total;
+    const kingNow = strength(s, 'king', fullCommit(s, 'king', {})).total;
     const threat = s.sejm >= 2
-      ? Math.max(...activeHouses(s).map((h) => strength(s, h, fullCommit(s, h, false), { rokoszanin: true }).total + 3 + mag(s, h).hand.length * 2))
+      ? Math.max(...activeHouses(s).map((h) => strength(s, h, fullCommit(s, h, { rokoszanin: true }), { rokoszanin: true }).total + mag(s, h).hand.length * 2))
       : 0;
     const deficit = Math.max(0, threat - kingNow + 2);
     const reserve = s.sejm >= 5 ? 4 : 8;
@@ -259,12 +268,12 @@ function muster(s: GameState, role: Role, r: () => number): Decision {
   return { kind: 'muster', buy: maxMuster(s, role, Math.max(0, Math.floor(budget))) };
 }
 
-function fullCommit(s: GameState, role: Role, defending: boolean): Commitment {
+function fullCommit(s: GameState, role: Role, ctx: StrengthCtx): Commitment {
   if (role === 'king') return { banners: s.king.banners, cardIds: [], ducats: s.king.ducats };
   const m = mag(s, role);
   return {
     banners: m.banners,
-    cardIds: m.played.filter((p) => p.banners > 0 && (!p.defenseOnly || defending)).map((p) => p.id),
+    cardIds: m.played.filter((p) => cardBanners(p, ctx) > 0).map((p) => p.id),
     ducats: m.ducats,
   };
 }
@@ -273,14 +282,14 @@ function fullCommit(s: GameState, role: Role, defending: boolean): Commitment {
 function estMagnateStrength(s: GameState, h: HouseId, defending: boolean): number {
   const m = mag(s, h);
   return m.banners + m.played.length * 2.5 * (defending ? 1 : 0.8) + Math.floor(m.deputies / 5) + 2 +
-    (m.grants.some((g) => g.strength) ? 2 : 0);
+    (m.grants.some((g) => g.conflictStrength) ? 2 : 0);
 }
 
 function declare(s: GameState, role: Role, r: () => number): Decision {
   const t = s.traits[role]!;
   const act = activeHouses(s);
   if (role === 'king') {
-    const mine = strength(s, 'king', fullCommit(s, 'king', false)).total;
+    const mine = strength(s, 'king', fullCommit(s, 'king', {})).total;
     // Magnates won't all commit everything — assume ~70%.
     const theirs = act.reduce((a, h) => a + estMagnateStrength(s, h, true), 0) * 0.7;
     const chance = attackChance(Math.round(mine - theirs));
@@ -290,8 +299,8 @@ function declare(s: GameState, role: Role, r: () => number): Decision {
     return { kind: 'declare', declare: chance >= need && r() < 0.85 };
   }
   const h = role as HouseId;
-  const mine = strength(s, h, fullCommit(s, h, false), { rokoszanin: true }).total + 3;
-  const king = strength(s, 'king', fullCommit(s, 'king', false)).total;
+  const mine = strength(s, h, fullCommit(s, h, { rokoszanin: true }), { rokoszanin: true }).total + 3;
+  const king = strength(s, 'king', fullCommit(s, 'king', {})).total;
   const courtiers = act.filter((x) => x !== h && isCourtier(mag(s, x)));
   const defenders = king + courtiers.reduce((a, x) => a + estMagnateStrength(s, x, true), 0) * 0.3;
   const chance = attackChance(Math.round(mine - defenders));
@@ -304,9 +313,9 @@ function declare(s: GameState, role: Role, r: () => number): Decision {
 function side(s: GameState, h: HouseId, r: () => number): Decision {
   const c = s.conflict!;
   const init = c.initiator as HouseId;
-  const mine = strength(s, h, fullCommit(s, h, false), { rokoszanin: true }).total;
-  const initStr = strength(s, init, fullCommit(s, init, false), { rokoszanin: true }).total + 3;
-  const king = strength(s, 'king', fullCommit(s, 'king', false)).total;
+  const mine = strength(s, h, fullCommit(s, h, { rokoszanin: true }), { rokoszanin: true }).total;
+  const initStr = strength(s, init, fullCommit(s, init, { rokoszanin: true }), { rokoszanin: true }).total + 3;
+  const king = strength(s, 'king', fullCommit(s, 'king', {})).total;
   const chance = attackChance(Math.round(initStr + mine - king));
   if (mine > initStr && chance > 0.55) return { kind: 'side', side: 'join' };
   // A successful rokosz ends the game with the initiator winning: courtiers may defend.
@@ -319,7 +328,8 @@ function side(s: GameState, h: HouseId, r: () => number): Decision {
 function commit(s: GameState, role: Role, r: () => number): Decision {
   const c = s.conflict!;
   const defending = c.defenders.includes(role);
-  const full = fullCommit(s, role, defending);
+  const zamachDefense = c.type === 'zamach' && defending;
+  const full = fullCommit(s, role, { rokoszanin: c.type === 'rokosz' && !defending, zamachDefense });
   if (role === 'king' || (c.type === 'rokosz' && c.attackers.includes(role))) {
     return { kind: 'commit', commit: full };
   }
@@ -328,7 +338,7 @@ function commit(s: GameState, role: Role, r: () => number): Decision {
   const t = s.traits[role]!;
   const share = c.type === 'zamach' ? 0.55 + (1 - t.greed) * 0.4 + r() * 0.1 : 0.6;
   const cards = m.played
-    .filter((p) => p.banners > 0)
+    .filter((p) => cardBanners(p, { zamachDefense }) > 0)
     .sort((a, b) => a.esteem - b.esteem)
     .filter((p, i, arr) => p.esteem <= 0 || i < Math.ceil(arr.length * share));
   return {

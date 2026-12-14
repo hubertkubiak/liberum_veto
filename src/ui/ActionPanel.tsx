@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Coat } from '../art/heraldry';
 import { BannerIcon, DucatIcon, VetoIcon } from '../art/icons';
-import { CHECK_VALUES, HOUSES } from '../engine/data';
+import { CHECK_VALUES, HOUSES, KING_UPKEEP_PER, MAGNATE_UPKEEP_PER } from '../engine/data';
 import { bestBenefit, roleName } from '../engine/game';
 import {
   activeHouses,
   attackChance,
   effectiveResistance,
   isCourtier,
-  kingUpkeepPer,
   mag,
   magnateScore,
   maxMuster,
@@ -17,6 +16,7 @@ import {
   publicEsteem,
   strength,
   supportNeeded,
+  upkeep,
   vetoBanned,
   vetoCost,
   voteWeight,
@@ -437,7 +437,7 @@ function VoteBalance({ s, h, cardId, accept }: { s: GameState; h: HouseId; cardI
   const ifAccept = magnateScore({
     ...m,
     grants: g ? [...m.grants, g] : m.grants,
-    ducats: m.ducats + offer.check + (g?.ducats ?? 0),
+    ducats: m.ducats + offer.check,
   }).total;
   const card = m.hand.find((c) => c.id === cardId);
   const ifReject = magnateScore({ ...m, played: card ? [...m.played, card] : m.played }).total;
@@ -479,7 +479,7 @@ function MusterDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
   const [n, setN] = useState(0);
   const cost = musterCost(s, h, n);
   const banners = h === 'king' ? s.king.banners : mag(s, h).banners;
-  const upkeepPer = h === 'king' ? kingUpkeepPer(s) : 2;
+  const upkeepPer = h === 'king' ? KING_UPKEEP_PER : MAGNATE_UPKEEP_PER;
   // Upkeep is paid after sejms 2 and 4 only; the game ends right after sejm 6.
   const upkeepAhead = s.era < 3;
   return (
@@ -516,7 +516,7 @@ function MusterDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
         {upkeepAhead && (
           <>
             {' '}
-            · żołd po epoce za całe wojsko: <b>{Math.ceil((banners + n) / upkeepPer)} d</b>
+            · żołd po epoce za całe wojsko: <b>{upkeep(h, banners + n)} d</b>
           </>
         )}
       </p>
@@ -596,7 +596,7 @@ function CommitDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
   const [b, setB] = useState(banners);
   const [d, setD] = useState(0);
   const [cards, setCards] = useState<string[]>(played.filter((p) => p.banners > 0).map((p) => p.id));
-  const st = strength(s, h, { banners: b, cardIds: cards, ducats: d }, { rokoszanin: c.type === 'rokosz' && !defending, defending });
+  const st = strength(s, h, { banners: b, cardIds: cards, ducats: d }, { rokoszanin: c.type === 'rokosz' && !defending, zamachDefense: c.type === 'zamach' && defending });
   return (
     <div className="decide">
       <p className="help">
@@ -631,7 +631,7 @@ function CommitDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
       <div className="odds">
         Siła: chorągwie {st.banners} + ukryte {st.hidden} + posłowie {st.deputies} + dukaty {st.ducats}
         {isKing ? ` + tor ${st.track}` : ''}
-        {st.mace ? ` + buława ${st.mace}` : ''}
+        {st.special ? ` + ${isKing ? 'ustawy' : 'buława'} ${st.special}` : ''}
         {c.type === 'rokosz' && h === c.initiator ? ' + inicjator 3' : ''} = <b>{st.total + (c.type === 'rokosz' && h === c.initiator ? 3 : 0)}</b>
       </div>
       <button className="btn btn-primary" onClick={() => act({ kind: 'commit', commit: { banners: b, cardIds: cards, ducats: d } })}>

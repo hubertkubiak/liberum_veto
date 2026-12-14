@@ -6,38 +6,48 @@ export type LawTag = 'military' | 'tax';
 export interface LawImmediate {
   kingBanners?: number;
   kingDucats?: number;
-  kingDeputies?: number;
-  kingDrawGrants?: number;
-  magnatesPayBank?: number;
   magnatesPayKing?: number;
+  magnatesPayKingPerFullDeputies?: { per: number; ducats: number };
+  /** Each magnate holding a military title gives the king this many banners. */
+  militaryTitleHoldersGiveKingBanners?: number;
+  magnatesReturnDeputiesToPool?: { fraction: number; round: 'down' };
+  /** Esteem for every magnate who voted against this law. */
+  esteemForAgainstVoters?: number;
 }
 
 export interface LawDirective {
   kingMusterRate?: [ducats: number, banners: number];
-  kingIncome?: number;
-  kingUpkeepPer?: number;
-  vetoCost?: number;
-  vetoBanned?: boolean;
-  potockiBonusOff?: boolean;
+  kingIncomePerSejm?: number;
+  /** Banner count the king may reach by mustering; other sources are not limited. */
+  kingMusterCap?: number;
+  removeKingMusterCap?: boolean;
+  kingConflictStrength?: number;
+  disableMilitaryTitles?: boolean;
+  magnatesPayKingPerSejm?: number;
+  extraGrantsPerSejm?: number;
   failedLawDeputies?: number;
+  vetoAbolished?: boolean;
   resistanceMod?: number;
-  extraGrants?: number;
-  trackStrengthDiv?: number;
 }
 
 export interface LawCard {
   id: string;
   code: string;
   era: Era;
-  year: number;
+  year?: number;
   name: string;
   tag?: LawTag;
+  /** Printed resistance. */
   resistance: number;
   track: number;
   immediateText: string;
   directiveText: string;
   immediate: LawImmediate;
   directive: LawDirective;
+  /** Resistance change once the named law has been passed. */
+  chain?: { ifPassed: string; resistance: number };
+  /** Code of a law that must be passed before this one can be put on the agenda. */
+  requires?: string;
   art: string;
 }
 
@@ -46,25 +56,36 @@ export interface EnvoyCard {
   name: string;
   text: string;
   art: string;
-  resistance?: number;
-  militaryResistance?: number;
-  taxResistance?: number;
+  resistanceMod?: number;
+  militaryResistanceMod?: number;
   noMuster?: boolean;
-  magnatesDucats?: number;
+  musterRateAll?: [ducats: number, banners: number];
   vetoCostMod?: number;
-  noKingIncome?: boolean;
+  noVetoIfMilitaryOnAgenda?: boolean;
   kingExtraGrants?: number;
-  everyoneBanner?: number;
+  everyonePaysDucatsOrDisbands?: { ducats: number; banners: number };
 }
 
 export interface GrantCard {
   id: string;
   name: string;
+  text: string;
+  /** Deputies taken from the pool. */
   deputies: number;
+  /** Banners handed over by the king. */
   banners: number;
   esteem: number;
-  ducats: number;
-  strength: number;
+  incomePerSejm?: number;
+  militaryVoteBonus?: number;
+  militaryTitle?: boolean;
+  office?: boolean;
+  decidesVoteTies?: boolean;
+  removeLawFromAgendaOncePerSejm?: boolean;
+  takesKingDucatsPerSejm?: number;
+  cancelVetoCostOnce?: boolean;
+  conflictStrength?: number;
+  /** Set once a one-time ability has been used. */
+  spent?: boolean;
   art: string;
 }
 
@@ -72,11 +93,15 @@ export type Faction = 'foreign' | 'nobility' | 'mixed';
 
 export interface BenefitCard {
   id: string;
+  /** Pattern code from the component list, e.g. O1. */
+  code: string;
   name: string;
   faction: Faction;
   court?: string;
   banners: number;
-  defenseOnly?: boolean;
+  /** Where the banners count; undefined means in every conflict. */
+  bannersOnly?: 'rokosz' | 'zamachDefense';
+  committableFromHandInRokosz?: boolean;
   esteem: number;
   reserve: number;
   art: string;

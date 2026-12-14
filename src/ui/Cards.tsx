@@ -49,7 +49,8 @@ export function LawCardView({ law, resistance, ...c }: Common & { law: LawCard; 
     <Frame kind="law" {...c}>
       <div className="card-head">
         <span className="card-code">
-          {law.code} · {law.year}
+          {law.code}
+          {law.year ? ` · ${law.year}` : ''}
         </span>
         {law.tag === 'military' && (
           <span data-tip="Ustawa wojskowa — Potoccy mają przy niej +3 głosy.">
@@ -136,9 +137,9 @@ export function GrantCardView({ grant, ...c }: Common & { grant: GrantCard | nul
             <BannerIcon size={13} /> +{grant.banners}
           </Chip>
         )}
-        {grant.ducats > 0 && (
-          <Chip>
-            <DucatIcon size={13} /> +{grant.ducats}
+        {!!grant.incomePerSejm && (
+          <Chip tip="Stały dochód: dukaty z banku na początku każdego sejmu.">
+            <DucatIcon size={13} /> +{grant.incomePerSejm}/sejm
           </Chip>
         )}
         {grant.esteem > 0 && (
@@ -146,22 +147,33 @@ export function GrantCardView({ grant, ...c }: Common & { grant: GrantCard | nul
             <EsteemIcon size={13} /> +{grant.esteem}
           </Chip>
         )}
-        {grant.strength > 0 && (
+        {!!grant.conflictStrength && (
           <Chip tone="red" tip="Buława — dodatkowa siła w starciu dla magnata, który ma to nadanie.">
-            +{grant.strength} siły
+            +{grant.conflictStrength} siły
           </Chip>
         )}
       </div>
+      {hasGrantAbility(grant) && <div className="card-text">{grant.text}</div>}
     </Frame>
   );
 }
+
+/** True when the card text says more than its chips do. */
+function hasGrantAbility(g: GrantCard): boolean {
+  return Boolean(g.militaryVoteBonus || g.decidesVoteTies || g.removeLawFromAgendaOncePerSejm || g.takesKingDucatsPerSejm || g.cancelVetoCostOnce);
+}
+
+const BANNERS_ONLY_TEXT = {
+  rokosz: { chip: ' w rokoszu', tip: ' (tylko po stronie rokoszan)' },
+  zamachDefense: { chip: ' w obronie', tip: ' (tylko w obronie przed zamachem króla)' },
+} as const;
 
 export function BenefitCardView({ card, ...c }: Common & { card: BenefitCard }) {
   return (
     <Frame kind={`benefit benefit-${card.faction}`} {...c}>
       <div className="card-head">
         <span className="card-code">
-          {FACTION_NAMES[card.faction]}
+          {card.code} · {FACTION_NAMES[card.faction]}
           {card.court ? ` · ${card.court}` : ''}
         </span>
       </div>
@@ -169,9 +181,9 @@ export function BenefitCardView({ card, ...c }: Common & { card: BenefitCard }) 
       <CardArt art={card.art} className="card-art" />
       <div className="card-chips">
         {card.banners > 0 && (
-          <Chip tip={`Ukryte chorągwie — siła w starciu, jeśli zaangażujesz tę kartę${card.defenseOnly ? ' (tylko gdy się bronisz: przed zamachem albo po stronie króla w rokoszu)' : ''}.`}>
+          <Chip tip={`Ukryte chorągwie — siła w starciu, jeśli zaangażujesz tę kartę${card.bannersOnly ? BANNERS_ONLY_TEXT[card.bannersOnly].tip : ''}.`}>
             <BannerIcon size={13} color="#4b3a8c" /> {card.banners}
-            {card.defenseOnly ? ' w obronie' : ''}
+            {card.bannersOnly ? BANNERS_ONLY_TEXT[card.bannersOnly].chip : ''}
           </Chip>
         )}
         {card.esteem !== 0 && (
@@ -228,7 +240,7 @@ export function BenefitMini({ card }: { card: BenefitCard }) {
             <span>
               <BannerIcon size={11} color="#4b3a8c" />
               {card.banners}
-              {card.defenseOnly ? '*' : ''}
+              {card.bannersOnly ? '*' : ''}
             </span>
           )}
           {card.esteem !== 0 && (

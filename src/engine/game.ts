@@ -1,4 +1,16 @@
-import { BENEFITS, COURT_THRESHOLDS, ENVOYS, ERA_NAMES, GRANTS, HOUSE_ORDER, HOUSES, LAWS, TRACK_MAX } from './data';
+import {
+  BENEFITS,
+  COURT_THRESHOLDS,
+  ENVOYS,
+  ERA_NAMES,
+  GRANTS,
+  HOUSE_ORDER,
+  HOUSES,
+  KING_UPKEEP_PER,
+  LAWS,
+  MAGNATE_UPKEEP_PER,
+  TRACK_MAX,
+} from './data';
 import { hashSeed, makeRand, mulberry32, shuffle } from './rng';
 import {
   acceptsOffer,
@@ -7,13 +19,14 @@ import {
   failedLawDeputies,
   grantsToDraw,
   isCourtier,
-  kingUpkeepPer,
+  kingIncome,
   mag,
   magnateScore,
   musterAllowed,
   musterCost,
   strength,
   tallyLaws,
+  upkeep,
   vetoBanned,
   vetoCost,
 } from './rules';
@@ -57,6 +70,11 @@ function clone(s: GameState): GameState {
 }
 
 // ---------------------------------------------------------------- setup
+
+/** Laws of an era in chronological order, the lowest number on top (never shuffled). */
+function lawDeck(era: Era) {
+  return LAWS.filter((l) => l.era === era).sort((a, b) => a.code.localeCompare(b.code));
+}
 
 export function createGame(opts: GameOptions): GameState {
   const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
@@ -107,11 +125,7 @@ export function createGame(opts: GameOptions): GameState {
     phase: 'income',
     waitingFor: [],
     pending: {},
-    lawDecks: {
-      1: shuffle(LAWS.filter((l) => l.era === 1), r),
-      2: shuffle(LAWS.filter((l) => l.era === 2), r),
-      3: shuffle(LAWS.filter((l) => l.era === 3), r),
-    },
+    lawDecks: { 1: lawDeck(1), 2: lawDeck(2), 3: lawDeck(3) },
     grantDeck,
     benefitDeck: [],
     envoyDeck: shuffle(ENVOYS, r),
@@ -237,15 +251,10 @@ function enter(s: GameState, phase: Phase) {
       log(s, `Sejm ${s.sejm} · Epoka ${roman(s.era)}: ${ERA_NAMES[s.era]}`, 'phase');
       if (s.envoyDeck.length === 0) s.envoyDeck = shuffle(ENVOYS, () => rand(s));
       s.envoy = s.envoyDeck.shift()!;
-      const inc = s.envoy.noKingIncome ? 0 : 4 + s.directives.reduce((a, l) => a + (l.directive.kingIncome ?? 0), 0);
+      const inc = kingIncome(s);
       s.king.ducats += inc;
       log(s, `Król pobiera ${inc} dukatów dochodu.`, 'info', 'king');
       log(s, `Przybywa: ${s.envoy.name} — ${s.envoy.text}.`, 'drama');
-      if (s.envoy.magnatesDucats) for (const h of act) mag(s, h).ducats += s.envoy.magnatesDucats;
-      if (s.envoy.everyoneBanner) {
-        s.king.banners += s.envoy.everyoneBanner;
-        for (const h of act) mag(s, h).banners += s.envoy.everyoneBanner;
-      }
       break;
     }
     case 'agenda': {
@@ -500,11 +509,8 @@ function settle(s: GameState) {
       const im = law.immediate;
       if (im.kingBanners) s.king.banners += im.kingBanners;
       if (im.kingDucats) s.king.ducats += im.kingDucats;
-      if (im.kingDeputies) s.king.deputies += takeFromPool(s, im.kingDeputies);
-      if (im.kingDrawGrants) for (let k = 0; k < im.kingDrawGrants; k++) drawGrant(s);
       for (const h of act) {
         const m = mag(s, h);
-        if (im.magnatesPayBank) m.ducats -= Math.min(m.ducats, im.magnatesPayBank);
         if (im.magnatesPayKing) {
           const p = Math.min(m.ducats, im.magnatesPayKing);
           m.ducats -= p;
@@ -546,7 +552,6 @@ function settle(s: GameState) {
           m.grants.push(o.grant);
           m.deputies += takeFromPool(s, o.grant.deputies);
           m.banners += o.grant.banners;
-          m.ducats += o.grant.ducats;
         }
         let paid = o.check;
         if (s.king.ducats < o.check) {
@@ -692,7 +697,7 @@ function resolveConflict(s: GameState) {
     const isAttacker = c.attackers.includes(r);
     const st = strength(s, r, cm, {
       rokoszanin: c.type === 'rokosz' && isAttacker,
-      defending: !isAttacker,
+      zamachDefense: c.type === 'zamach' && !isAttacker,
     }).total;
     const bonus = c.type === 'rokosz' && r === c.initiator ? 3 : 0;
     strengths[r] = st + bonus;
@@ -769,20 +774,20 @@ function afterSejm(s: GameState) {
 
 function endEra(s: GameState) {
   log(s, `Koniec epoki ${roman(s.era)}: żołd dla wojska, przepadają karty z ręki.`, 'phase');
-  const kUp = Math.ceil(s.king.banners / kingUpkeepPer(s));
+  const kUp = upkeep('king', s.king.banners);
   if (s.king.ducats >= kUp) s.king.ducats -= kUp;
   else {
-    const keep = s.king.ducats * kingUpkeepPer(s);
+    const keep = s.king.ducats * KING_UPKEEP_PER;
     log(s, `Król nie ma na żołd: rozpuszcza ${s.king.banners - keep} chorągwi.`, 'info', 'king');
     s.king.banners = keep;
     s.king.ducats = 0;
   }
   for (const h of activeHouses(s)) {
     const m = mag(s, h);
-    const up = Math.ceil(m.banners / 2);
+    const up = upkeep(h, m.banners);
     if (m.ducats >= up) m.ducats -= up;
     else {
-      const keep = m.ducats * 2;
+      const keep = m.ducats * MAGNATE_UPKEEP_PER;
       log(s, `${HOUSES[h].name} nie mają na żołd: rozpuszczają ${m.banners - keep} chorągwi.`, 'info', h);
       m.banners = keep;
       m.ducats = 0;

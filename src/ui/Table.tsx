@@ -1,7 +1,7 @@
 import { Coat } from '../art/heraldry';
 import { BannerIcon, CrownIcon, DeputyIcon, DucatIcon, EsteemIcon, HandIcon, VetoIcon } from '../art/icons';
-import { COURT_THRESHOLDS, ERA_NAMES, HOUSES, TRACK_MAX } from '../engine/data';
-import { isCourtier, magnateScore, publicEsteem, trackStrengthDiv } from '../engine/rules';
+import { COURT_THRESHOLDS, ERA_NAMES, HOUSES, TRACK_MAX, TRACK_STRENGTH_DIV } from '../engine/data';
+import { isCourtier, magnateScore, publicEsteem } from '../engine/rules';
 import type { GameState, GrantCard, HouseId, MagnateState, Role } from '../engine/types';
 import { BenefitMini, CardBack, CheckView, GrantCardView } from './Cards';
 import { TIP } from './guide';
@@ -12,11 +12,9 @@ function grantText(g: GrantCard): string {
   const parts = [
     g.deputies && `+${g.deputies} posłów`,
     g.banners && `+${g.banners} chorągwi`,
-    g.ducats && `+${g.ducats} dukatów`,
     g.esteem && `+${g.esteem} Estymy`,
-    g.strength && `+${g.strength} siły w starciu`,
   ].filter(Boolean);
-  return `${g.name}: ${parts.join(', ')}.`;
+  return `${g.name}: ${[...parts, g.text].join('. ')}.`;
 }
 
 function esteemBreakdown(m: MagnateState): string {
@@ -24,11 +22,11 @@ function esteemBreakdown(m: MagnateState): string {
   return `Teraz: 3 bazowo + ${b.tokens} ze znaczników + ${b.cards} z kart + ${b.grants} z nadań + ${b.foundations} z fundacji = ${b.total}.`;
 }
 
-/** Hidden banners on played benefit cards; defence-only ones shown as "+N". */
+/** Hidden banners on played benefit cards; those limited to one kind of conflict are shown as "+N". */
 function hiddenBanners(m: MagnateState): string {
-  const attack = m.played.filter((c) => !c.defenseOnly).reduce((a, c) => a + c.banners, 0);
-  const defense = m.played.filter((c) => c.defenseOnly).reduce((a, c) => a + c.banners, 0);
-  return defense ? `${attack}+${defense}` : String(attack);
+  const always = m.played.filter((c) => !c.bannersOnly).reduce((a, c) => a + c.banners, 0);
+  const limited = m.played.filter((c) => c.bannersOnly).reduce((a, c) => a + c.banners, 0);
+  return limited ? `${always}+${limited}` : String(always);
 }
 
 function Stat({ icon, value, title, tip, hidden }: { icon: React.ReactNode; value: React.ReactNode; title: string; tip: string; hidden?: boolean }) {
@@ -228,7 +226,6 @@ export function KingPanel({ s, sees }: { s: GameState; sees: Sees }) {
 }
 
 export function TrackBar({ s, sees }: { s: GameState; sees: Sees }) {
-  const div = trackStrengthDiv(s);
   const markers = s.houses
     .filter((h) => !s.magnates[h]!.eliminated && sees(h))
     .map((h) => ({ h, v: Math.min(TRACK_MAX, magnateScore(s.magnates[h]!).total) }));
@@ -236,7 +233,7 @@ export function TrackBar({ s, sees }: { s: GameState; sees: Sees }) {
     <div className="track">
       <div className="track-title" data-tip={TIP.track}>
         <span>Tor absolutyzmu ⓘ</span>
-        <span className="track-sub">złote pola co 5: +1 nadanie · siła króla w starciu: pole ÷ {div}</span>
+        <span className="track-sub">złote pola co 5: +1 nadanie · siła króla w starciu: pole ÷ {TRACK_STRENGTH_DIV}</span>
       </div>
       <div className="track-cells">
         {Array.from({ length: TRACK_MAX + 1 }, (_, i) => (

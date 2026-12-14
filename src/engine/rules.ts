@@ -1,4 +1,6 @@
+import { KING_UPKEEP_PER, MAGNATE_UPKEEP_PER, TRACK_STRENGTH_DIV } from './data';
 import type {
+  BenefitCard,
   Commitment,
   GameState,
   HouseId,
@@ -30,46 +32,46 @@ function directiveFlag(s: GameState, key: keyof LawDirective): boolean {
 }
 
 export function kingIncome(s: GameState): number {
-  if (s.envoy?.noKingIncome) return 0;
-  return 4 + directiveSum(s, 'kingIncome');
+  return 4 + directiveSum(s, 'kingIncomePerSejm');
 }
 
 export function grantsToDraw(s: GameState): number {
-  return 2 + Math.floor(s.king.track / 5) + directiveSum(s, 'extraGrants') + (s.envoy?.kingExtraGrants ?? 0);
+  return 2 + Math.floor(s.king.track / 5) + directiveSum(s, 'extraGrantsPerSejm') + (s.envoy?.kingExtraGrants ?? 0);
 }
 
 export function vetoBanned(s: GameState): boolean {
-  return directiveFlag(s, 'vetoBanned');
+  if (directiveFlag(s, 'vetoAbolished')) return true;
+  return Boolean(s.envoy?.noVetoIfMilitaryOnAgenda) && s.agenda.some((l) => l.tag === 'military');
 }
 
-export function potockiBonusActive(s: GameState): boolean {
-  return !directiveFlag(s, 'potockiBonusOff');
+/** Law II.1 switches off the abilities of both maces (but not the Potocki house ability). */
+export function militaryTitlesActive(s: GameState): boolean {
+  return !directiveFlag(s, 'disableMilitaryTitles');
 }
 
 export function failedLawDeputies(s: GameState): number {
   return Math.max(1, ...s.directives.map((l) => l.directive.failedLawDeputies ?? 1));
 }
 
-export function trackStrengthDiv(s: GameState): number {
-  return Math.min(3, ...s.directives.map((l) => l.directive.trackStrengthDiv ?? 3));
-}
-
-export function kingUpkeepPer(s: GameState): number {
-  return Math.max(3, ...s.directives.map((l) => l.directive.kingUpkeepPer ?? 3));
+/** Ducats owed for the visible army at the end of eras I and II. */
+export function upkeep(role: Role, banners: number): number {
+  return Math.ceil(banners / (role === 'king' ? KING_UPKEEP_PER : MAGNATE_UPKEEP_PER));
 }
 
 /** Resistance actually applied this sejm (capped by the pool). */
 export function effectiveResistance(s: GameState, law: LawCard): number {
-  let r = law.resistance + (s.envoy?.resistance ?? 0) + directiveSum(s, 'resistanceMod');
-  if (law.tag === 'military') r += s.envoy?.militaryResistance ?? 0;
-  if (law.tag === 'tax') r += s.envoy?.taxResistance ?? 0;
+  let r = law.resistance + (s.envoy?.resistanceMod ?? 0) + directiveSum(s, 'resistanceMod');
+  if (law.tag === 'military') r += s.envoy?.militaryResistanceMod ?? 0;
   return Math.max(0, Math.min(r, s.pool));
 }
 
 export function voteWeight(s: GameState, h: HouseId, law: LawCard): number {
   const m = mag(s, h);
   let w = m.deputies;
-  if (h === 'potocki' && law.tag === 'military' && potockiBonusActive(s)) w += 3;
+  if (law.tag === 'military') {
+    if (h === 'potocki') w += 3;
+    if (militaryTitlesActive(s)) w += m.grants.reduce((a, g) => a + (g.militaryVoteBonus ?? 0), 0);
+  }
   return w;
 }
 
@@ -110,7 +112,7 @@ export function acceptsOffer(v: VoteDecision): boolean {
 
 /** Cost of a veto for a house, given how many vetoes already happened this era. */
 export function vetoCost(s: GameState, h: HouseId, earlier = s.vetoesThisEra): number {
-  let c = 5 + 2 * earlier + directiveSum(s, 'vetoCost') + (s.envoy?.vetoCostMod ?? 0);
+  let c = 5 + 2 * earlier + (s.envoy?.vetoCostMod ?? 0);
   if (h === 'lubomirski') c -= 2;
   return Math.max(0, c);
 }
@@ -162,8 +164,17 @@ export function deputiesOf(s: GameState, role: Role): number {
 }
 
 export interface StrengthCtx {
+  /** Fights on the rebels' side in a rokosz. */
   rokoszanin?: boolean;
-  defending?: boolean;
+  /** Defends against the king's zamach. */
+  zamachDefense?: boolean;
+}
+
+/** Hidden banners a benefit card adds in the given conflict. */
+export function cardBanners(c: BenefitCard, ctx: StrengthCtx): number {
+  if (c.bannersOnly === 'rokosz' && !ctx.rokoszanin) return 0;
+  if (c.bannersOnly === 'zamachDefense' && !ctx.zamachDefense) return 0;
+  return c.banners;
 }
 
 export interface StrengthBreakdown {
@@ -172,7 +183,8 @@ export interface StrengthBreakdown {
   deputies: number;
   ducats: number;
   track: number;
-  mace: number;
+  /** Strength from grants and laws. */
+  special: number;
   total: number;
 }
 
@@ -183,14 +195,14 @@ export function strength(s: GameState, role: Role, c: Commitment, ctx: StrengthC
       hidden: 0,
       deputies: Math.floor(s.king.deputies / 5),
       ducats: Math.floor(c.ducats / 3),
-      track: Math.floor(s.king.track / trackStrengthDiv(s)),
-      mace: 0,
+      track: Math.floor(s.king.track / TRACK_STRENGTH_DIV),
+      special: directiveSum(s, 'kingConflictStrength'),
     };
-    return { ...b, total: b.banners + b.deputies + b.ducats + b.track };
+    return { ...b, total: b.banners + b.deputies + b.ducats + b.track + b.special };
   }
   const m = mag(s, role);
   const cards = m.played.filter((p) => c.cardIds.includes(p.id));
-  const hidden = cards.reduce((a, p) => a + (p.defenseOnly && !ctx.defending ? 0 : p.banners), 0);
+  const hidden = cards.reduce((a, p) => a + cardBanners(p, ctx), 0);
   const reserve = cards.reduce((a, p) => a + p.reserve, 0);
   const b = {
     banners: c.banners,
@@ -198,9 +210,9 @@ export function strength(s: GameState, role: Role, c: Commitment, ctx: StrengthC
     deputies: Math.floor(m.deputies / (ctx.rokoszanin ? 3 : 5)),
     ducats: Math.floor((c.ducats + reserve) / 3),
     track: 0,
-    mace: m.grants.some((g) => g.strength > 0) ? Math.max(...m.grants.map((g) => g.strength)) : 0,
+    special: militaryTitlesActive(s) ? m.grants.reduce((a, g) => a + (g.conflictStrength ?? 0), 0) : 0,
   };
-  return { ...b, total: b.banners + b.hidden + b.deputies + b.ducats + b.mace };
+  return { ...b, total: b.banners + b.hidden + b.deputies + b.ducats + b.special };
 }
 
 export interface ScoreBreakdown {
