@@ -90,9 +90,16 @@ function clone(s: GameState): GameState {
 
 // ---------------------------------------------------------------- setup
 
-/** Laws of an era in chronological order, the lowest number on top (never shuffled). */
-function lawDeck(era: Era) {
-  return LAWS.filter((l) => l.era === era).sort((a, b) => a.code.localeCompare(b.code));
+const byCode = (a: LawCard, b: LawCard) => a.code.localeCompare(b.code);
+
+/** Laws of an era lie face up; their order only matters for display. */
+function eraLaws(era: Era) {
+  return LAWS.filter((l) => l.era === era).sort(byCode);
+}
+
+/** Laws that failed, were vetoed or taken off the agenda may be proposed again in the same era. */
+function returnLaws(s: GameState, laws: LawCard[]) {
+  s.lawsLeft[s.era] = [...s.lawsLeft[s.era], ...laws].sort(byCode);
 }
 
 export function createGame(opts: GameOptions): GameState {
@@ -145,7 +152,7 @@ export function createGame(opts: GameOptions): GameState {
     phase: 'income',
     waitingFor: [],
     pending: {},
-    lawDecks: { 1: lawDeck(1), 2: lawDeck(2), 3: lawDeck(3) },
+    lawsLeft: { 1: eraLaws(1), 2: eraLaws(2), 3: eraLaws(3) },
     grantDeck,
     benefitDeck: [],
     envoyDeck: shuffle(ENVOYS, r),
@@ -348,12 +355,10 @@ function enter(s: GameState, phase: Phase) {
       s.waitingFor = (['king', ...act] as Role[]).filter((r) => ducatsOf(s, r) >= ducats && bannersOf(s, r) >= banners);
       break;
     }
-    case 'agenda': {
-      const deck = s.lawDecks[s.era];
-      s.agendaOptions = deck.splice(0, Math.min(3, deck.length));
+    case 'agenda':
+      s.agendaOptions = s.lawsLeft[s.era].filter((l) => lawAvailable(s, l));
       s.waitingFor = ['king'];
       break;
-    }
     case 'marshal':
       s.waitingFor = marshals(s);
       break;
@@ -503,14 +508,11 @@ function decision<K extends Decision['kind']>(s: GameState, r: Role, kind: K) {
 
 function resolveAgenda(s: GameState) {
   const opts = s.agendaOptions;
-  const allowed = opts.map((_, i) => i).filter((i) => lawAvailable(s, opts[i]));
-  const wanted = (decision(s, 'king', 'agenda')?.keep ?? []).filter((i) => allowed.includes(i));
-  const keep = [...new Set([...wanted, ...allowed])].slice(0, 2);
-  s.agenda = keep.map((i) => opts[i]);
-  const rest = opts.filter((_, i) => !keep.includes(i));
-  s.lawDecks[s.era].unshift(...rest);
-  for (const r of rest) log(s, `Na wierzch stosu wraca: ${r.code} ${r.name}.`, 'info', 'king');
-  log(s, `Na obradach: ${s.agenda.map((l) => `${l.code} ${l.name} (opór ${effectiveResistance(s, l)}, tor +${l.track})`).join(' oraz ')}.`, 'info', 'king');
+  const wanted = (decision(s, 'king', 'agenda')?.keep ?? []).map((i) => opts[i]).filter(Boolean);
+  s.agenda = [...new Set([...wanted, ...opts])].slice(0, 2);
+  const chosen = new Set(s.agenda.map((l) => l.id));
+  s.lawsLeft[s.era] = s.lawsLeft[s.era].filter((l) => !chosen.has(l.id));
+  log(s, `Propozycje od tronu: ${s.agenda.map((l) => `${l.code} ${l.name} (opór ${effectiveResistance(s, l)}, tor +${l.track})`).join(' oraz ')}.`, 'info', 'king');
 }
 
 /** Holders of a marshal's staff, starting from the king's left. */
@@ -526,8 +528,8 @@ function resolveMarshal(s: GameState) {
     if (!law) continue;
     s.agenda = s.agenda.filter((l) => l !== law);
     const returns = s.sejm % 2 === 1;
-    if (returns) s.lawDecks[s.era].unshift(law);
-    log(s, `${HOUSES[h].name}: laska marszałkowska zdejmuje z obrad ${law.code} ${law.name}. ${returns ? 'Ustawa wraca na wierzch stosu.' : 'Ustawa odpada z gry.'}`, 'drama', h);
+    if (returns) returnLaws(s, [law]);
+    log(s, `${HOUSES[h].name}: laska marszałkowska zdejmuje z obrad ${law.code} ${law.name}. ${returns ? 'Ustawa wraca między nierozpatrzone.' : 'Ustawa odpada z gry.'}`, 'drama', h);
     return;
   }
 }
@@ -784,8 +786,7 @@ function settle(s: GameState) {
       log(s, `Kara za czek bez pokrycia: król traci ${lose} pól toru.`, 'drama', 'king');
     }
   }
-  // Failed and vetoed laws go under the era's deck and may come back.
-  s.lawDecks[s.era].push(...s.agenda.filter((l) => !s.directives.includes(l)));
+  returnLaws(s, s.agenda.filter((l) => !s.directives.includes(l)));
   // 6. court party thresholds
   for (const t of COURT_THRESHOLDS) {
     if (s.king.deputies >= t && !s.king.thresholdsReached.includes(t)) {
@@ -997,7 +998,8 @@ function afterSejm(s: GameState) {
 }
 
 function endEra(s: GameState) {
-  log(s, `Koniec epoki ${roman(s.era)}: żołd dla wojska, przepadają karty z ręki.`, 'phase');
+  log(s, `Koniec epoki ${roman(s.era)}: żołd dla wojska, przepadają karty z ręki i nierozpatrzone ustawy.`, 'phase');
+  s.lawsLeft[s.era] = [];
   const kUp = upkeep('king', s.king.banners);
   if (s.king.ducats >= kUp) s.king.ducats -= kUp;
   else {

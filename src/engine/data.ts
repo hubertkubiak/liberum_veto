@@ -219,7 +219,7 @@ export const GRANTS: GrantCard[] = [
   ...grants('Buława polna', 2, { banners: 2, militaryVoteBonus: 3, militaryTitle: true, text: '+3 głosy przy ustawach wojskowych (W)', art: 'maceField' }, 'bp'),
   ...grants('Buława wielka', 1, { deputies: 1, banners: 3, conflictStrength: 2, militaryTitle: true, text: '+2 siły w starciu', art: 'maceGreat' }, 'bw'),
   ...grants('Pieczęć kanclerska', 2, { deputies: 2, decidesVoteTies: true, office: true, text: 'Rozstrzyga remis w głosowaniu', art: 'seal' }, 'kan'),
-  ...grants('Laska marszałkowska', 2, { deputies: 1, removeLawFromAgendaOncePerSejm: true, office: true, text: 'Raz na sejm, po porządku obrad, zdejmuje jedną ustawę z obrad: wraca na wierzch stosu epoki, a w 2. sejmie epoki odpada', art: 'speech' }, 'las'),
+  ...grants('Laska marszałkowska', 2, { deputies: 1, removeLawFromAgendaOncePerSejm: true, office: true, text: 'Raz na sejm, po porządku obrad, zdejmuje jedną ustawę z obrad: wraca między nierozpatrzone, a w 2. sejmie epoki odpada', art: 'speech' }, 'las'),
   ...grants('Podskarbiostwo', 1, { deputies: 1, takesKingDucatsPerSejm: 1, office: true, text: 'Na początku każdego sejmu bierze 1 dukat ze skarbu króla', art: 'coffer' }, 'pod'),
   ...grants('Order Orła Białego', 2, { deputies: 1, esteem: 2, text: '+2 Estymy', art: 'order' }, 'ord'),
   ...grants('Protekcja królewska', 2, { cancelVetoCostOnce: true, text: 'Raz w grze anuluje koszt weta', art: 'election' }, 'pro'),
@@ -233,19 +233,19 @@ function pattern(code: string, c: Omit<BenefitCard, 'id' | 'code' | 'name' | 'co
 }
 
 export const BENEFITS: BenefitCard[] = [
-  ...pattern('O1', { faction: 'foreign', banners: 4, esteem: -2, reserve: 0, committableFromHandInRokosz: true }, [
+  ...pattern('O1', { faction: 'foreign', banners: 4, esteem: -2, reserve: 0, committableFromHandInRokosz: 'initiatorsOnly' }, [
     ['Huzarzy pruscy', 'prussia', 'Prusy'], ['Korpus posiłkowy', 'russia', 'Rosja'], ['Regimenty saskie', 'saxonyCourt', 'Saksonia'],
   ]),
-  ...pattern('O2', { faction: 'foreign', banners: 3, esteem: -1, reserve: 0, committableFromHandInRokosz: true }, [
+  ...pattern('O2', { faction: 'foreign', banners: 3, esteem: -1, reserve: 0, committableFromHandInRokosz: 'initiatorsOnly' }, [
     ['Łaska cesarska', 'austria', 'Austria'], ['Kirasjerzy cesarscy', 'austria', 'Austria'], ['Partia francuska', 'france', 'Francja'],
   ]),
-  ...pattern('O3', { faction: 'foreign', banners: 2, esteem: -2, reserve: 4, committableFromHandInRokosz: true }, [
+  ...pattern('O3', { faction: 'foreign', banners: 2, esteem: -2, reserve: 4, committableFromHandInRokosz: 'initiatorsOnly' }, [
     ['Ruble ambasadora', 'russia', 'Rosja'], ['Pruskie talary', 'prussia', 'Prusy'], ['Dwór drezdeński', 'saxonyCourt', 'Saksonia'],
   ]),
-  ...pattern('O4', { faction: 'foreign', banners: 0, esteem: -1, reserve: 6, committableFromHandInRokosz: true }, [
+  ...pattern('O4', { faction: 'foreign', banners: 0, esteem: -1, reserve: 6, committableFromHandInRokosz: 'initiatorsOnly' }, [
     ['Złoto Wersalu', 'france', 'Francja'], ['Pensja z Wiednia', 'austria', 'Austria'], ['Saskie subsydia', 'saxonyCourt', 'Saksonia'],
   ]),
-  ...pattern('O5', { faction: 'foreign', banners: 5, esteem: -3, reserve: 0, bannersOnly: 'rokosz', committableFromHandInRokosz: true }, [
+  ...pattern('O5', { faction: 'foreign', banners: 5, esteem: -3, reserve: 0, bannersOnly: 'rokosz', committableFromHandInRokosz: 'initiatorsOnly' }, [
     ['Gwarancja carowej', 'russia', 'Rosja'], ['Ordy chańskie', 'porte', 'Porta'], ['Interwencja pruska', 'prussia', 'Prusy'],
   ]),
   ...pattern('S1', { faction: 'nobility', banners: 0, esteem: 2, reserve: 0 }, [

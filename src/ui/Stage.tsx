@@ -3,8 +3,8 @@ import { Coat } from '../art/heraldry';
 import { DieFace, VetoIcon } from '../art/icons';
 import { DEFENDER_BONUS } from '../engine/data';
 import { roleName } from '../engine/game';
-import { activeHouses, chancellor, effectiveResistance, magnateScore, sejmBroken, votedForAll } from '../engine/rules';
-import type { GameState, HouseId, Role } from '../engine/types';
+import { activeHouses, chancellor, effectiveResistance, lawAvailable, magnateScore, sejmBroken, votedForAll } from '../engine/rules';
+import type { GameState, HouseId, LawCard, Role } from '../engine/types';
 import { CardBack, CheckView, EnvoyCardView, GrantCardView, LawCardView } from './Cards';
 import { PoolView, type Sees } from './Table';
 import { RESULT_REASON } from './text';
@@ -26,11 +26,23 @@ export function Stage({ s, sees, onNewGame, onExit }: { s: GameState; sees: Sees
     case 'gameOver':
       return <GameOver s={s} onNewGame={onNewGame} onExit={onExit} />;
     default:
-      return <Board s={s} sees={sees} />;
+      return <Board s={s} />;
   }
 }
 
-function Board({ s, sees }: { s: GameState; sees: Sees }) {
+/** Short description of a law shown only as a chip. */
+function lawTip(s: GameState, l: LawCard): string {
+  return [
+    `Opór ${effectiveResistance(s, l)}, tor +${l.track}`,
+    l.immediateText !== '—' && l.immediateText,
+    l.directiveText !== '—' && `Dyrektywa: ${l.directiveText}`,
+    !lawAvailable(s, l) && `Wymaga wcześniej przyjętej ${l.requires}`,
+  ]
+    .filter(Boolean)
+    .join('. ');
+}
+
+function Board({ s }: { s: GameState }) {
   const choosing = s.phase === 'agenda';
   return (
     <div className="board">
@@ -42,15 +54,7 @@ function Board({ s, sees }: { s: GameState; sees: Sees }) {
         <div className="board-agenda">
           <div className="slot-label">Ustawy na obradach</div>
           <div className="agenda-cards">
-            {choosing && !sees('king') && (
-              <>
-                <CardBack kind="law" size="md" label="król wybiera…" />
-                <CardBack kind="law" size="md" label="król wybiera…" />
-              </>
-            )}
-            {choosing && sees('king') && s.human !== 'king' &&
-              s.agendaOptions.map((l) => <LawCardView key={l.id} law={l} size="md" resistance={effectiveResistance(s, l)} />)}
-            {choosing && s.human === 'king' && <div className="agenda-placeholder">Wybierz ustawy w panelu poniżej</div>}
+            {choosing && <div className="agenda-placeholder">{s.human === 'king' ? 'Wybierz ustawy w panelu poniżej' : 'Król wybiera 2 ustawy bieżącej epoki…'}</div>}
             {!choosing &&
               s.agenda.map((l) => <LawCardView key={l.id} law={l} size="md" resistance={effectiveResistance(s, l)} />)}
             {!choosing && s.agenda.length === 0 && (
@@ -63,6 +67,22 @@ function Board({ s, sees }: { s: GameState; sees: Sees }) {
         </div>
         <PoolView n={s.pool} />
       </div>
+      {s.lawsLeft[s.era].length > 0 && !(choosing && s.human === 'king') && (
+        <div className="era-laws">
+          <span className="slot-label">Nierozpatrzone ustawy epoki</span>
+          <div className="era-laws-row">
+            {s.lawsLeft[s.era].map((l) =>
+              choosing ? (
+                <LawCardView key={l.id} law={l} size="sm" resistance={effectiveResistance(s, l)} dim={!lawAvailable(s, l)} />
+              ) : (
+                <span key={l.id} className="directive era-law" data-tip={lawTip(s, l)}>
+                  <b>{l.code}</b> {l.name}
+                </span>
+              ),
+            )}
+          </div>
+        </div>
+      )}
       {s.directives.length > 0 && (
         <div className="directives">
           <span className="slot-label">Dyrektywy w mocy</span>

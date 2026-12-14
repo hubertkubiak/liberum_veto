@@ -101,7 +101,8 @@ export interface BenefitCard {
   banners: number;
   /** Where the banners count; undefined means in every conflict. */
   bannersOnly?: 'rokosz' | 'zamachDefense';
-  committableFromHandInRokosz?: boolean;
+  /** Foreign courts may back a rokosz straight from the hand of its initiators. */
+  committableFromHandInRokosz?: 'initiatorsOnly';
   esteem: number;
   reserve: number;
   art: string;
@@ -284,11 +285,13 @@ export interface GameState {
   phase: Phase;
   waitingFor: Role[];
   pending: Partial<Record<Role, Decision>>;
-  lawDecks: Record<Era, LawCard[]>;
+  /** Laws of each era not on the agenda, passed or dropped yet; everybody sees them. */
+  lawsLeft: Record<Era, LawCard[]>;
   grantDeck: GrantCard[];
   benefitDeck: BenefitCard[];
   envoyDeck: EnvoyCard[];
   envoy: EnvoyCard | null;
+  /** Laws the king may propose this sejm: unconsidered ones with their requirements met. */
   agendaOptions: LawCard[];
   agenda: LawCard[];
   directives: LawCard[];

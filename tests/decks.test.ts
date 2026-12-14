@@ -51,7 +51,7 @@ describe('decks match docs/komponenty.json', () => {
       for (const c of copies) {
         expect(c).toMatchObject({ faction: d.faction, banners: d.banners, esteem: d.esteem, reserve: d.reserve });
         expect(c.bannersOnly ?? null).toBe(d.bannersOnly);
-        expect(Boolean(c.committableFromHandInRokosz)).toBe(d.committableFromHandInRokosz);
+        expect(c.committableFromHandInRokosz ?? false).toBe(d.committableFromHandInRokosz);
       }
     }
   });
@@ -60,11 +60,11 @@ describe('decks match docs/komponenty.json', () => {
     for (const d of doc.houses) expect(HOUSES[d.id as HouseId]).toMatchObject({ ducats: d.ducats, banners: d.banners });
   });
 
-  it('stacks laws by number, not shuffled', () => {
+  it('lays the laws of every era out by number', () => {
     for (const seed of [1, 2, 3]) {
       const s = createGame({ players: 5, human: null, seed });
-      expect(s.lawDecks[1].map((l) => l.code)).toEqual(['I.1', 'I.2', 'I.3', 'I.4', 'I.5']);
-      expect(s.lawDecks[3][0].code).toBe('III.1');
+      expect(s.lawsLeft[1].map((l) => l.code)).toEqual(['I.1', 'I.2', 'I.3', 'I.4', 'I.5']);
+      expect(s.lawsLeft[3][0].code).toBe('III.1');
     }
   });
 });

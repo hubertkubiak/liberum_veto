@@ -177,17 +177,23 @@ function PlagueDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
 function AgendaDecision({ s, act }: { s: GameState; act: (d: Decision) => void }) {
   const [sel, setSel] = useState<number[]>([]);
   const toggle = (i: number) => setSel((x) => (x.includes(i) ? x.filter((y) => y !== i) : x.length < 2 ? [...x, i] : [x[1], i]));
-  const need = Math.min(2, s.agendaOptions.filter((l) => lawAvailable(s, l)).length);
+  const need = Math.min(2, s.agendaOptions.length);
+  const locked = s.lawsLeft[s.era].filter((l) => !lawAvailable(s, l));
   return (
     <div className="decide">
-      <p className="help">Wybierz 2 ustawy na obrady w kolejności głosowania. Trzecia wróci na wierzch stosu. Opór uwzględnia poselstwo, dyrektywy i łańcuchy ustaw.</p>
+      <p className="help">Wybierz 2 dowolne ustawy tej epoki w kolejności głosowania. Niewybrane, upadłe i zerwane możesz zaproponować w kolejnym sejmie epoki. Opór uwzględnia poselstwo, dyrektywy i łańcuchy ustaw.</p>
       <div className="choice-cards">
         {s.agendaOptions.map((l, i) => (
           <div key={l.id} className="agenda-pick">
-            <LawCardView law={l} size="md" resistance={effectiveResistance(s, l)} selected={sel.includes(i)} dim={!lawAvailable(s, l)} onClick={lawAvailable(s, l) ? () => toggle(i) : undefined} />
-            {!lawAvailable(s, l) && <span className="support bad">wymaga wcześniej przyjętej {l.requires}</span>}
+            <LawCardView law={l} size="md" resistance={effectiveResistance(s, l)} selected={sel.includes(i)} onClick={() => toggle(i)} />
             {sel.includes(i) && <span className="support ok">głosowanie nr {sel.indexOf(i) + 1}</span>}
             <SupportLine s={s} law={l} />
+          </div>
+        ))}
+        {locked.map((l) => (
+          <div key={l.id} className="agenda-pick">
+            <LawCardView law={l} size="md" resistance={effectiveResistance(s, l)} dim />
+            <span className="support bad">wymaga wcześniej przyjętej {l.requires}</span>
           </div>
         ))}
       </div>

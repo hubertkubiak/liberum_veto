@@ -1,4 +1,4 @@
-import { HOUSES } from '../engine/data';
+import { HOUSES, IMPORTANT_RESISTANCE, LAWS } from '../engine/data';
 import { conflictCtx } from '../engine/game';
 import { hashSeed, makeRand } from '../engine/rng';
 import {
@@ -9,7 +9,6 @@ import {
   committableCards,
   effectiveResistance,
   isCourtier,
-  lawAvailable,
   mag,
   magnateScore,
   maxMuster,
@@ -139,21 +138,39 @@ function passChance(s: GameState, law: LawCard, support: Partial<Record<HouseId,
 
 // ---------------------------------------------------------------- king
 
-/** Prefers laws with a good expected gain and avoids tempting vetoers with an important reform. */
+/** What a passed law opens up in later sejms: unlocked or cheaper laws, lower resistance, no more vetoes. */
+function futureValue(s: GameState, law: LawCard): number {
+  const left = SEJMS - s.sejm;
+  if (!left) return 0;
+  const later = LAWS.filter((l) => l.era > s.era || (l.era === s.era && s.sejm % 2 === 1 && l.code !== law.code));
+  const chains = later.filter((l) => l.chain?.ifPassed === law.code).length * 0.8;
+  const unlocks = later.filter((l) => l.requires === law.code).length * 1.2;
+  return chains + unlocks + (law.directive.vetoAbolished ? 1.5 : 0) + ((law.directive.resistanceMod ?? 0) / -2) * 0.4 * left;
+}
+
+/**
+ * Picks the pair of laws with the best expected gain. An important reform tempts vetoers, unless
+ * the sejm cannot be broken: a military law gives that protection during a war at the border.
+ */
 function kingAgenda(s: GameState, r: () => number): Decision {
-  const cheapVeto = !vetoBanned(s) && activeHouses(s).some((h) => vetoCost(s, h) <= 5 && mag(s, h).deputies > 0);
-  const scored = s.agendaOptions
-    .map((l, i) => {
-      const chance = passChance(s, l);
-      const praise = l.resistance >= 12 && cheapVeto ? 2.4 : 0;
-      const army = (l.immediate.kingBanners ?? 0) * 0.15 + (l.directive.kingConflictStrength ?? 0) * 0.1;
-      return { l, i, chance, v: (l.track + 1 + army) * (0.35 + chance) - praise + r() * 0.5 };
-    })
-    .filter((x) => lawAvailable(s, x.l));
-  scored.sort((a, b) => b.v - a.v);
+  const cheapVeto = activeHouses(s).some((h) => vetoCost(s, h) <= 5 && mag(s, h).deputies > 0);
+  const scored = s.agendaOptions.map((l, i) => {
+    const chance = passChance(s, l);
+    const army = (l.immediate.kingBanners ?? 0) * 0.15 + (l.directive.kingConflictStrength ?? 0) * 0.1;
+    return { l, i, chance, v: (l.track + 1 + army + futureValue(s, l)) * (0.35 + chance) + r() * 0.5 };
+  });
+  let best = { v: -Infinity, laws: scored.slice(0, 2) };
+  scored.forEach((a, i) => {
+    for (const b of scored.slice(i + 1)) {
+      const safe = vetoBanned({ ...s, agenda: [a.l, b.l] });
+      const praise = [a, b].filter((x) => x.l.resistance >= IMPORTANT_RESISTANCE).length;
+      const v = (a.v + b.v) * (safe ? 1.3 : 1) - (safe || !cheapVeto ? 0 : praise * 2.4);
+      if (v > best.v) best = { v, laws: [a, b] };
+    }
+  });
   // The easier law goes first: a won vote keeps the supporters' offers alive for the second one.
-  const chosen = scored.slice(0, 2).sort((a, b) => b.chance - a.chance);
-  return { kind: 'agenda', keep: chosen.map((x) => x.i) };
+  const keep = best.laws.sort((a, b) => b.chance - a.chance).map((x) => x.i);
+  return { kind: 'agenda', keep };
 }
 
 /** King's guess whether a magnate takes an offer worth `value` Esteem instead of playing a card. */
