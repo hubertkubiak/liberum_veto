@@ -61,6 +61,8 @@ function bestRivalEsteem(s: GameState, exclude?: HouseId): number {
 export function botDecide(s: GameState, role: Role): Decision | null {
   const r = makeRand(hashSeed(s.seed, s.sejm, s.phase, role, s.log.length));
   switch (s.phase) {
+    case 'plague':
+      return { kind: 'plague', pay: plaguePays(s, role) };
     case 'agenda':
       return kingAgenda(s, r);
     case 'draft1':
@@ -83,6 +85,13 @@ export function botDecide(s: GameState, role: Role): Decision | null {
     default:
       return null;
   }
+}
+
+/** A banner costs 2 ducats, so paying keeps the army; poor or overarmed players disband instead. */
+function plaguePays(s: GameState, role: Role): boolean {
+  if (role === 'king') return s.king.ducats >= 10 || s.king.banners <= 6;
+  const m = mag(s, role);
+  return s.traits[role]!.boldness > 0.6 && m.ducats >= 4;
 }
 
 // ---------------------------------------------------------------- king

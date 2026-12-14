@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { botDecide } from '../src/ai/bots';
 import { advance, canAdvance, createGame, submit } from '../src/engine/game';
-import type { GameState, Role } from '../src/engine/types';
-
-function totalDeputies(s: GameState) {
-  return s.king.deputies + s.pool + s.houses.reduce((a, h) => a + s.magnates[h]!.deputies, 0);
-}
+import type { Role } from '../src/engine/types';
+import { totalDeputies } from './helpers';
 
 function playOut(seed: number, players: 4 | 5) {
   let s = createGame({ players, human: null, seed });

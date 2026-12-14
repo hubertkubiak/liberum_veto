@@ -150,6 +150,7 @@ export interface Commitment {
 export type RokoszSide = 'join' | 'defend' | 'neutral';
 
 export type Decision =
+  | { kind: 'plague'; pay: boolean }
   | { kind: 'agenda'; keep: [number, number] }
   | { kind: 'draft'; keepId: string }
   | { kind: 'offers'; offers: Partial<Record<HouseId, { grantId: string | null; check: number }>> }
@@ -162,6 +163,7 @@ export type Decision =
 
 export type Phase =
   | 'income'
+  | 'plague'
   | 'agenda'
   | 'draft1'
   | 'draft2'

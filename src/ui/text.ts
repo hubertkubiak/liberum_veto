@@ -2,6 +2,7 @@ import type { Phase, Role } from '../engine/types';
 
 export const PHASE_STEP: Partial<Record<Phase, number>> = {
   income: 1,
+  plague: 1,
   agenda: 2,
   draft1: 3,
   draft2: 3,
@@ -17,6 +18,7 @@ export const STEPS = ['Dochód i poselstwo', 'Porządek obrad', 'Draft', 'Oferty
 
 export const PHASE_TITLE: Record<Phase, string> = {
   income: 'Dochód i poselstwo',
+  plague: 'Morowe powietrze',
   agenda: 'Porządek obrad',
   draft1: 'Draft kart korzyści',
   draft2: 'Draft kart korzyści',
@@ -37,6 +39,7 @@ export const PHASE_TITLE: Record<Phase, string> = {
 export const PHASE_HELP: Record<Phase, string> = {
   income:
     'Król bierze z banku 4 dukaty (plus dyrektywy). Odkrywa się poselstwo — wizyta obcego dworu albo wydarzenie, które zmienia jedną zasadę tylko w tym sejmie.',
+  plague: 'Każdy gracz płaci 2 dukaty albo rozpuszcza 1 chorągiew. Kto nie ma wyboru, traci to, co ma.',
   agenda:
     'Król ogląda 3 wierzchnie ustawy bieżącej epoki, 2 wykłada na obrady, trzecią odkłada pod stos. Każda ustawa ma opór (posłowie z puli przeciw), punkty toru, skutek natychmiastowy i trwałą dyrektywę.',
   draft1:

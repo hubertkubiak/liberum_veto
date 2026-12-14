@@ -35,6 +35,16 @@ export function kingIncome(s: GameState): number {
   return 4 + directiveSum(s, 'kingIncomePerSejm');
 }
 
+/** Ducats a magnate takes from the bank at the start of each sejm. */
+export function magnateIncome(m: MagnateState): number {
+  return m.grants.reduce((a, g) => a + (g.incomePerSejm ?? 0), 0);
+}
+
+/** Ducats every magnate owes the king at the start of each sejm (law II.2). */
+export function magnateTax(s: GameState): number {
+  return directiveSum(s, 'magnatesPayKingPerSejm');
+}
+
 export function grantsToDraw(s: GameState): number {
   return 2 + Math.floor(s.king.track / 5) + directiveSum(s, 'extraGrantsPerSejm') + (s.envoy?.kingExtraGrants ?? 0);
 }

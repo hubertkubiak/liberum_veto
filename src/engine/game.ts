@@ -15,13 +15,17 @@ import { hashSeed, makeRand, mulberry32, shuffle } from './rng';
 import {
   acceptsOffer,
   activeHouses,
+  bannersOf,
+  ducatsOf,
   effectiveResistance,
   failedLawDeputies,
   grantsToDraw,
   isCourtier,
   kingIncome,
   mag,
+  magnateIncome,
   magnateScore,
+  magnateTax,
   musterAllowed,
   musterCost,
   strength,
@@ -170,6 +174,10 @@ export function advance(state: GameState): GameState {
   const s = clone(state);
   switch (s.phase) {
     case 'income':
+      enter(s, s.envoy?.everyonePaysDucatsOrDisbands ? 'plague' : 'agenda');
+      break;
+    case 'plague':
+      resolvePlague(s);
       enter(s, 'agenda');
       break;
     case 'agenda':
@@ -249,12 +257,18 @@ function enter(s: GameState, phase: Phase) {
       s.reveal = null;
       s.conflict = null;
       log(s, `Sejm ${s.sejm} · Epoka ${roman(s.era)}: ${ERA_NAMES[s.era]}`, 'phase');
-      if (s.envoyDeck.length === 0) s.envoyDeck = shuffle(ENVOYS, () => rand(s));
       s.envoy = s.envoyDeck.shift()!;
       const inc = kingIncome(s);
       s.king.ducats += inc;
-      log(s, `Król pobiera ${inc} dukatów dochodu.`, 'info', 'king');
+      log(s, `Dochód króla: ${inc} d.`, 'info', 'king');
+      collectIncome(s);
       log(s, `Przybywa: ${s.envoy.name} — ${s.envoy.text}.`, 'drama');
+      break;
+    }
+    case 'plague': {
+      // Only players able to choose are asked; the rest is settled automatically.
+      const { ducats, banners } = s.envoy!.everyonePaysDucatsOrDisbands!;
+      s.waitingFor = (['king', ...act] as Role[]).filter((r) => ducatsOf(s, r) >= ducats && bannersOf(s, r) >= banners);
       break;
     }
     case 'agenda': {
@@ -280,9 +294,8 @@ function enter(s: GameState, phase: Phase) {
       s.waitingFor = [...act];
       break;
     case 'offers': {
-      const n = grantsToDraw(s);
-      for (let i = 0; i < n; i++) drawGrant(s);
-      log(s, `Król dobiera ${n} nadania i przygotowuje zakryte oferty.`, 'info', 'king');
+      const n = drawGrants(s, grantsToDraw(s));
+      log(s, n ? `Król dobiera nadania (${n}) i przygotowuje zakryte oferty.` : 'Talia nadań jest pusta. Król przygotowuje oferty z tego, co ma w ręce.', 'info', 'king');
       s.waitingFor = ['king'];
       break;
     }
@@ -331,19 +344,62 @@ function roman(e: number) {
   return ['', 'I', 'II', 'III'][e];
 }
 
-function drawGrant(s: GameState) {
-  if (s.grantDeck.length === 0) {
-    const used = new Set([
-      ...s.king.grantHand.map((g) => g.id),
-      ...s.houses.flatMap((h) => mag(s, h).grants.map((g) => g.id)),
-    ]);
-    s.grantDeck = shuffle(
-      GRANTS.filter((g) => !used.has(g.id)),
-      () => rand(s),
-    );
+/** Moves up to n grants to the king's hand; an exhausted deck is never reshuffled. */
+function drawGrants(s: GameState, n: number): number {
+  const drawn = s.grantDeck.splice(0, n);
+  s.king.grantHand.push(...drawn);
+  return drawn.length;
+}
+
+/** Moves up to n ducats from a magnate to the king. */
+function payKing(s: GameState, h: HouseId, n: number): number {
+  const m = mag(s, h);
+  const paid = Math.min(m.ducats, n);
+  m.ducats -= paid;
+  s.king.ducats += paid;
+  return paid;
+}
+
+/** Start-of-sejm money other than the king's own income: leases, the customs duty, the treasurer. */
+function collectIncome(s: GameState) {
+  const tax = magnateTax(s);
+  for (const h of activeHouses(s)) {
+    const m = mag(s, h);
+    const inc = magnateIncome(m);
+    if (inc) {
+      m.ducats += inc;
+      log(s, `${HOUSES[h].name}: stały dochód z nadań ${inc} d.`, 'info', h);
+    }
+    if (tax) {
+      const paid = payKing(s, h, tax);
+      if (paid) log(s, `${HOUSES[h].name}: cło generalne, ${paid} d dla króla.`, 'info', h);
+    }
   }
-  const g = s.grantDeck.shift();
-  if (g) s.king.grantHand.push(g);
+  for (const h of activeHouses(s)) {
+    const m = mag(s, h);
+    const taken = Math.min(s.king.ducats, m.grants.reduce((a, g) => a + (g.takesKingDucatsPerSejm ?? 0), 0));
+    if (!taken) continue;
+    s.king.ducats -= taken;
+    m.ducats += taken;
+    log(s, `${HOUSES[h].name}: podskarbiostwo bierze ${taken} d ze skarbu króla.`, 'info', h);
+  }
+}
+
+function resolvePlague(s: GameState) {
+  const { ducats, banners } = s.envoy!.everyonePaysDucatsOrDisbands!;
+  for (const r of ['king', ...activeHouses(s)] as Role[]) {
+    const p = r === 'king' ? s.king : mag(s, r);
+    const canDisband = p.banners >= banners;
+    const pay = p.ducats >= ducats ? !canDisband || (decision(s, r, 'plague')?.pay ?? true) : !canDisband;
+    if (pay) {
+      const paid = Math.min(p.ducats, ducats);
+      p.ducats -= paid;
+      log(s, `${roleName(r)}: zaraza kosztuje ${paid} d.`, 'info', r);
+    } else {
+      p.banners -= banners;
+      log(s, `${roleName(r)}: zaraza, rozpuszczona chorągiew (${banners}).`, 'info', r);
+    }
+  }
 }
 
 // ---------------------------------------------------------------- resolvers
@@ -510,12 +566,7 @@ function settle(s: GameState) {
       if (im.kingBanners) s.king.banners += im.kingBanners;
       if (im.kingDucats) s.king.ducats += im.kingDucats;
       for (const h of act) {
-        const m = mag(s, h);
-        if (im.magnatesPayKing) {
-          const p = Math.min(m.ducats, im.magnatesPayKing);
-          m.ducats -= p;
-          s.king.ducats += p;
-        }
+        if (im.magnatesPayKing) payKing(s, h, im.magnatesPayKing);
       }
       s.directives.push(law);
       moveTrack(law.track);

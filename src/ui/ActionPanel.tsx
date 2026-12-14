@@ -6,6 +6,8 @@ import { bestBenefit, roleName } from '../engine/game';
 import {
   activeHouses,
   attackChance,
+  bannersOf,
+  ducatsOf,
   effectiveResistance,
   isCourtier,
   mag,
@@ -109,6 +111,8 @@ function Status({ s, next, canNext, auto }: Props) {
 function Decide({ s, act }: { s: GameState; act: (d: Decision) => void }) {
   const h = s.human!;
   switch (s.phase) {
+    case 'plague':
+      return <PlagueDecision s={s} h={h} act={act} />;
     case 'agenda':
       return <AgendaDecision s={s} act={act} />;
     case 'draft1':
@@ -131,6 +135,24 @@ function Decide({ s, act }: { s: GameState; act: (d: Decision) => void }) {
     default:
       return null;
   }
+}
+
+function PlagueDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decision) => void }) {
+  return (
+    <div className="decide">
+      <p className="help">
+        Zaraza w kraju: zapłać 2 dukaty (masz {ducatsOf(s, h)} d) albo rozpuść 1 jawną chorągiew (masz {bannersOf(s, h)}).
+      </p>
+      <div className="row-buttons">
+        <button className="btn btn-primary" onClick={() => act({ kind: 'plague', pay: true })}>
+          Płacę 2 dukaty
+        </button>
+        <button className="btn" onClick={() => act({ kind: 'plague', pay: false })}>
+          Rozpuszczam chorągiew
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function AgendaDecision({ s, act }: { s: GameState; act: (d: Decision) => void }) {
