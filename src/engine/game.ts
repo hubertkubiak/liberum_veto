@@ -104,6 +104,7 @@ export function createGame(opts: GameOptions): GameState {
       hand: [],
       played: [],
       grants: [],
+      blockBonusThisEra: false,
       eliminated: false,
     };
   }
@@ -452,6 +453,8 @@ function resolveDraft2(s: GameState) {
 function resolveOffers(s: GameState) {
   const d = decision(s, 'king', 'offers');
   const usedChecks = new Set<number>();
+  // The king hands over his own banners, so he cannot promise more than he has.
+  let banners = s.king.banners;
   for (const h of activeHouses(s)) {
     const o = d?.offers[h];
     let check = o?.check ?? 0;
@@ -461,8 +464,11 @@ function resolveOffers(s: GameState) {
     usedChecks.add(check);
     let grant = null;
     if (o?.grantId) {
-      const idx = s.king.grantHand.findIndex((g) => g.id === o.grantId);
-      if (idx >= 0) grant = s.king.grantHand.splice(idx, 1)[0];
+      const idx = s.king.grantHand.findIndex((g) => g.id === o.grantId && g.banners <= banners);
+      if (idx >= 0) {
+        grant = s.king.grantHand.splice(idx, 1)[0];
+        banners -= grant.banners;
+      }
     }
     s.offers[h] = { grant, check };
   }
@@ -607,12 +613,16 @@ function settle(s: GameState) {
       const blocked = s.agenda.some((_, i) => !v.votes[i] && !rv.tallies[i].passed);
       if (blocked) {
         const m = mag(s, h);
-        m.esteemTokens += 1;
+        const bonus = !m.blockBonusThisEra;
+        if (bonus) {
+          m.blockBonusThisEra = true;
+          m.esteemTokens += 1;
+        }
         if (m.deputies > 0) {
           m.deputies -= 1;
           s.king.deputies += 1;
         }
-        log(s, `${HOUSES[h].name}: premia za blokadę +1 Estymy, 1 poseł przechodzi do króla.`, 'info', h);
+        log(s, `${HOUSES[h].name}: ${bonus ? 'premia za blokadę +1 Estymy' : 'premia za blokadę była już w tej epoce'}, 1 poseł przechodzi do króla.`, 'info', h);
       }
     }
     // 4. offers
@@ -624,7 +634,9 @@ function settle(s: GameState) {
         if (o.grant) {
           m.grants.push(o.grant);
           m.deputies += takeFromPool(s, o.grant.deputies);
-          m.banners += o.grant.banners;
+          const banners = Math.min(s.king.banners, o.grant.banners);
+          s.king.banners -= banners;
+          m.banners += banners;
         }
         let paid = o.check;
         if (s.king.ducats < o.check) {
@@ -643,9 +655,11 @@ function settle(s: GameState) {
         playCard(s, h, rv.votes[h]!.cardId);
       }
     }
-    // 5. sejm not broken
-    moveTrack(1);
-    log(s, 'Sejm nie został zerwany: król +1 na torze.', 'info', 'king');
+    // 5. a sejm that passed something strengthens the king
+    if (rv.tallies.some((t) => t.passed)) {
+      moveTrack(1);
+      log(s, 'Sejm uchwalił ustawę: król +1 na torze.', 'info', 'king');
+    } else log(s, 'Sejm niczego nie uchwalił: znacznik króla stoi w miejscu.', 'info', 'king');
     if (badCheck) {
       const lose = trackGained + 3;
       s.king.track = Math.max(0, s.king.track - lose);
@@ -868,6 +882,7 @@ function endEra(s: GameState) {
       m.ducats = 0;
     }
     m.hand = [];
+    m.blockBonusThisEra = false;
   }
 }
 

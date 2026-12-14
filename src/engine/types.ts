@@ -117,6 +117,8 @@ export interface MagnateState {
   hand: BenefitCard[];
   played: BenefitCard[];
   grants: GrantCard[];
+  /** The Esteem bonus for blocking a law is paid at most once per era. */
+  blockBonusThisEra: boolean;
   eliminated: boolean;
 }
 

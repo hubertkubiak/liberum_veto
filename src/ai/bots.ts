@@ -128,13 +128,23 @@ function kingOffers(s: GameState, r: () => number): Decision {
     const ideal = target ? 4 + Math.round(r() * 5) : Math.round(r() * 3);
     return { h: x.h, target, ideal };
   });
+  // Grants hand over the king's own banners: never promise more than he has.
+  let banners = s.king.banners;
+  const take = (from: GrantCard[]) => {
+    const i = from.findIndex((g) => g.banners <= banners);
+    if (i < 0) return null;
+    const g = from[i];
+    grants.splice(grants.indexOf(g), 1);
+    banners -= g.banners;
+    return g;
+  };
   for (const p of plan) {
     let check = checks.filter((c) => !used.has(c) && c <= p.ideal && spent + c <= budget)[0];
     if (check === undefined) check = [...checks].reverse().find((c) => !used.has(c) && spent + c <= budget) ?? 0;
     if (used.has(check)) check = [...checks].reverse().find((c) => !used.has(c))!;
     used.add(check);
     spent += check;
-    const grant = p.target && grants.length ? grants.shift()! : !p.target && grants.length > 3 && r() < 0.4 ? grants.pop()! : null;
+    const grant = p.target ? take(grants) : grants.length > 3 && r() < 0.4 ? take([...grants].reverse()) : null;
     offers[p.h] = { grantId: grant?.id ?? null, check };
   }
   return { kind: 'offers', offers };

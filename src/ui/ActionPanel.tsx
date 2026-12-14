@@ -24,7 +24,7 @@ import {
   vetoCost,
   voteWeight,
 } from '../engine/rules';
-import type { Decision, GameState, HouseId, LawCard, Role } from '../engine/types';
+import type { Decision, GameState, GrantCard, HouseId, LawCard, Role } from '../engine/types';
 import { BenefitCardView, CheckView, GrantCardView, LawCardView } from './Cards';
 import { TIP, TIPS } from './guide';
 import { PHASE_HELP, PHASE_TITLE, SPEECHES, roleKind } from './text';
@@ -213,6 +213,10 @@ function OffersDecision({ s, act }: { s: GameState; act: (d: Decision) => void }
   const usedChecks = new Set(Object.values(offers).map((o) => o.check).filter((c) => c !== null));
   const total = Object.values(offers).reduce((a, o) => a + (o.check ?? 0), 0);
   const ready = Object.values(offers).every((o) => o.check !== null);
+  const grantOf = (h: string) => s.king.grantHand.find((g) => g.id === offers[h].grantId);
+  const bannersLeft = s.king.banners - act_.reduce((a, h) => a + (grantOf(h)?.banners ?? 0), 0);
+  const blocked = (h: HouseId, g: GrantCard) =>
+    offers[h].grantId !== g.id && (usedGrants.has(g.id) || g.banners > bannersLeft + (grantOf(h)?.banners ?? 0));
   const set = (h: string, patch: Partial<{ grantId: string | null; check: number | null }>) =>
     setOffers((x) => ({ ...x, [h]: { ...x[h], ...patch } }));
 
@@ -220,7 +224,7 @@ function OffersDecision({ s, act }: { s: GameState; act: (d: Decision) => void }
     <div className="decide">
       <p className="help">
         Przed każdym magnatem połóż nadanie (albo „brak nadania”) i czek — każda wartość czeku tylko raz. Czek wypłaca się tylko, jeśli
-        magnat ani razu nie zagłosuje przeciw. Skarb: <b>{s.king.ducats} d</b>
+        magnat ani razu nie zagłosuje przeciw. Chorągwie z nadań oddajesz ze swoich (zostało {bannersLeft}). Skarb: <b>{s.king.ducats} d</b>
         {total > s.king.ducats && <span className="warn"> · Uwaga: czeki ({total} d) przekraczają skarb — grozi czek bez pokrycia!</span>}
       </p>
       <div className="support-box">
@@ -262,8 +266,8 @@ function OffersDecision({ s, act }: { s: GameState; act: (d: Decision) => void }
                   grant={g}
                   size="sm"
                   selected={offers[h].grantId === g.id}
-                  dim={usedGrants.has(g.id) && offers[h].grantId !== g.id}
-                  onClick={usedGrants.has(g.id) && offers[h].grantId !== g.id ? undefined : () => set(h, { grantId: g.id })}
+                  dim={blocked(h, g)}
+                  onClick={blocked(h, g) ? undefined : () => set(h, { grantId: g.id })}
                 />
               ))}
             </div>
