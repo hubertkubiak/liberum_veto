@@ -186,11 +186,12 @@ export type Phase =
   | 'vetoReveal'
   | 'cards'
   | 'settlement'
-  | 'muster'
-  | 'conflictDeclare'
+  | 'rokoszDeclare'
   | 'rokoszSides'
+  | 'zamachDeclare'
   | 'conflictCommit'
   | 'conflictResult'
+  | 'muster'
   | 'eraEnd'
   | 'gameOver';
 
@@ -220,6 +221,10 @@ export interface ConflictInfo {
   defenders: Role[];
   commits: Partial<Record<Role, Commitment>>;
   strengths?: Partial<Record<Role, number>>;
+  /** Rokosz only: strength the rebels share thanks to the petty nobility in the pool. */
+  poolStrength?: number;
+  /** Zamach only: magnates who sacrificed the most and earn the defender's bonus. */
+  heroes?: HouseId[];
   attackPower?: number;
   defensePower?: number;
   diceAttack?: number;
@@ -254,6 +259,8 @@ export interface Standing {
 
 export interface GameResult {
   winner: Role;
+  /** Everybody sharing first place (magnates may tie). */
+  winners: Role[];
   reason: 'freedom' | 'zamachWon' | 'zamachLost' | 'rokoszWon';
   standings: Standing[];
 }

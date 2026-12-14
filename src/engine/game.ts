@@ -1,11 +1,13 @@
 import {
   BENEFITS,
   COURT_THRESHOLDS,
+  DEFENDER_BONUS,
   ENVOYS,
   ERA_NAMES,
   GRANTS,
   HOUSE_ORDER,
   HOUSES,
+  INITIATOR_BONUS,
   KING_UPKEEP_PER,
   LAWS,
   MAGNATE_UPKEEP_PER,
@@ -18,6 +20,7 @@ import {
   blockedLaw,
   canVeto,
   chancellor,
+  committableCards,
   countBallot,
   ducatsOf,
   effectiveResistance,
@@ -33,7 +36,9 @@ import {
   maxMuster,
   musterAllowed,
   musterCost,
+  poolStrength,
   protection,
+  sacrifice,
   sejmBroken,
   strength,
   upkeep,
@@ -41,10 +46,12 @@ import {
   vetoCost,
   vetoEsteem,
   votedForAll,
+  type StrengthCtx,
 } from './rules';
 import type {
   BenefitCard,
   Commitment,
+  ConflictInfo,
   Decision,
   Era,
   GameOptions,
@@ -247,29 +254,30 @@ export function advance(state: GameState): GameState {
       enter(s, 'settlement');
       break;
     case 'settlement':
-      if (musterAllowed(s)) enter(s, 'muster');
-      else {
-        log(s, 'Traktat pokojowy: w tym sejmie nikt się nie zbroi.');
-        afterMuster(s);
-      }
+      if (s.sejm >= 3) enterDeclarations(s);
+      else enterMuster(s);
       break;
-    case 'muster':
-      resolveMuster(s);
-      afterMuster(s);
-      break;
-    case 'conflictDeclare':
-      resolveDeclare(s);
+    case 'rokoszDeclare':
+      resolveRokoszDeclare(s);
       break;
     case 'rokoszSides':
       resolveSides(s);
       enter(s, 'conflictCommit');
       break;
+    case 'zamachDeclare':
+      resolveZamachDeclare(s);
+      break;
     case 'conflictCommit':
       enter(s, 'conflictResult');
       break;
     case 'conflictResult':
+      // Only a lost rokosz leaves the game running; the king may still strike in the same sejm.
       if (s.result) enter(s, 'gameOver');
-      else afterSejm(s);
+      else enter(s, 'zamachDeclare');
+      break;
+    case 'muster':
+      resolveMuster(s);
+      afterSejm(s);
       break;
     case 'eraEnd':
       nextSejm(s);
@@ -279,6 +287,20 @@ export function advance(state: GameState): GameState {
 }
 
 // ---------------------------------------------------------------- phase entry
+
+/** Conflicts are declared after settlement and before mustering: first a rokosz, then a zamach. */
+function enterDeclarations(s: GameState) {
+  enter(s, !s.rokoszUsed && s.sejm <= 5 ? 'rokoszDeclare' : 'zamachDeclare');
+}
+
+function enterMuster(s: GameState) {
+  if (musterAllowed(s)) {
+    enter(s, 'muster');
+    return;
+  }
+  log(s, 'Traktat pokojowy: w tym sejmie nikt się nie zbroi.');
+  afterSejm(s);
+}
 
 /** Skips the card step when nobody has anything to choose. */
 function enterCards(s: GameState) {
@@ -385,11 +407,12 @@ function enter(s: GameState, phase: Phase) {
     case 'muster':
       s.waitingFor = ['king', ...act];
       break;
-    case 'conflictDeclare': {
-      s.waitingFor = ['king'];
-      if (!s.rokoszUsed && s.sejm <= 5) s.waitingFor.push(...act);
+    case 'rokoszDeclare':
+      s.waitingFor = [...act];
       break;
-    }
+    case 'zamachDeclare':
+      s.waitingFor = ['king'];
+      break;
     case 'rokoszSides':
       s.waitingFor = act.filter((h) => h !== s.conflict!.initiator);
       break;
@@ -809,29 +832,27 @@ function resolveMuster(s: GameState) {
   }
 }
 
-function afterMuster(s: GameState) {
-  if (s.sejm >= 3) enter(s, 'conflictDeclare');
-  else afterSejm(s);
+function resolveRokoszDeclare(s: GameState) {
+  // The magnate closest to the king's left has precedence.
+  const initiator = activeHouses(s).find((h) => decision(s, h, 'declare')?.declare);
+  if (!initiator) {
+    enter(s, 'zamachDeclare');
+    return;
+  }
+  s.rokoszUsed = true;
+  s.conflict = { type: 'rokosz', initiator, sides: {}, attackers: [initiator], defenders: ['king'], commits: {} };
+  log(s, `ROKOSZ! ${HOUSES[initiator].name} podnoszą bunt przeciw królowi.`, 'drama', initiator);
+  enter(s, 'rokoszSides');
 }
 
-function resolveDeclare(s: GameState) {
-  const act = activeHouses(s);
-  const rebels = act.filter((h) => decision(s, h, 'declare')?.declare);
-  if (rebels.length) {
-    const initiator = rebels[Math.floor(rand(s) * rebels.length)];
-    s.rokoszUsed = true;
-    s.conflict = { type: 'rokosz', initiator, sides: {}, attackers: [initiator], defenders: ['king'], commits: {} };
-    log(s, `ROKOSZ! ${HOUSES[initiator].name} podnoszą bunt przeciw królowi.`, 'drama', initiator);
-    enter(s, 'rokoszSides');
+function resolveZamachDeclare(s: GameState) {
+  if (!decision(s, 'king', 'declare')?.declare) {
+    enterMuster(s);
     return;
   }
-  if (decision(s, 'king', 'declare')?.declare) {
-    s.conflict = { type: 'zamach', initiator: 'king', sides: {}, attackers: ['king'], defenders: [...act], commits: {} };
-    log(s, 'ZAMACH STANU! Król sięga po absolutum dominium. Wszyscy magnaci stają do obrony.', 'drama', 'king');
-    enter(s, 'conflictCommit');
-    return;
-  }
-  afterSejm(s);
+  s.conflict = { type: 'zamach', initiator: 'king', sides: {}, attackers: ['king'], defenders: activeHouses(s), commits: {} };
+  log(s, 'ZAMACH STANU! Król sięga po absolutum dominium. Wszyscy magnaci stają do obrony.', 'drama', 'king');
+  enter(s, 'conflictCommit');
 }
 
 function resolveSides(s: GameState) {
@@ -847,42 +868,38 @@ function resolveSides(s: GameState) {
   }
 }
 
-function clampCommit(s: GameState, r: Role, c: Commitment | undefined): Commitment {
-  if (!c) return { banners: 0, cardIds: [], ducats: 0 };
-  if (r === 'king') {
-    return {
-      banners: Math.max(0, Math.min(c.banners, s.king.banners)),
-      cardIds: [],
-      ducats: Math.max(0, Math.min(c.ducats, s.king.ducats)),
-    };
-  }
+/** How a role fights in the current conflict. */
+export function conflictCtx(c: ConflictInfo, r: Role): StrengthCtx {
+  const attacks = c.attackers.includes(r);
+  return { rokoszanin: c.type === 'rokosz' && attacks, zamachDefense: c.type === 'zamach' && !attacks };
+}
+
+function clampCommit(s: GameState, r: Role, c: Commitment = { banners: 0, cardIds: [], ducats: 0 }): Commitment {
+  const clamp = (n: number, max: number) => Math.max(0, Math.min(Math.floor(n), max));
+  if (r === 'king') return { banners: clamp(c.banners, s.king.banners), cardIds: [], ducats: clamp(c.ducats, s.king.ducats) };
   const m = mag(s, r);
+  const ctx = conflictCtx(s.conflict!, r);
   return {
-    banners: Math.max(0, Math.min(c.banners, m.banners)),
-    cardIds: c.cardIds.filter((id) => m.played.some((p) => p.id === id)),
-    ducats: Math.max(0, Math.min(c.ducats, m.ducats)),
+    // Against a zamach every visible banner defends automatically.
+    banners: ctx.zamachDefense ? m.banners : clamp(c.banners, m.banners),
+    cardIds: committableCards(m, ctx).map((p) => p.id).filter((id) => c.cardIds.includes(id)),
+    ducats: clamp(c.ducats, m.ducats),
   };
 }
 
 function resolveConflict(s: GameState) {
   const c = s.conflict!;
   const strengths: Partial<Record<Role, number>> = {};
-  let attack = 0;
-  let defense = 0;
-  for (const r of [...c.attackers, ...c.defenders]) {
-    const cm = clampCommit(s, r, decision(s, r, 'commit')?.commit);
-    c.commits[r] = cm;
-    const isAttacker = c.attackers.includes(r);
-    const st = strength(s, r, cm, {
-      rokoszanin: c.type === 'rokosz' && isAttacker,
-      zamachDefense: c.type === 'zamach' && !isAttacker,
-    }).total;
-    const bonus = c.type === 'rokosz' && r === c.initiator ? 3 : 0;
-    strengths[r] = st + bonus;
-    if (isAttacker) attack += st + bonus;
-    else defense += st;
+  const fighters = [...c.attackers, ...c.defenders];
+  for (const r of fighters) {
+    c.commits[r] = clampCommit(s, r, decision(s, r, 'commit')?.commit);
+    strengths[r] = strength(s, r, c.commits[r]!, conflictCtx(c, r)).total;
   }
+  const sum = (roles: Role[]) => roles.reduce((a, r) => a + strengths[r]!, 0);
   c.strengths = strengths;
+  if (c.type === 'rokosz') c.poolStrength = poolStrength(s);
+  const attack = sum(c.attackers) + (c.poolStrength ?? 0);
+  const defense = sum(c.defenders);
   c.attackPower = attack;
   c.defensePower = defense;
   c.diceAttack = d6(s);
@@ -893,58 +910,87 @@ function resolveConflict(s: GameState) {
     `Starcie: atak ${attack} + k6(${c.diceAttack}) wobec obrony ${defense} + k6(${c.diceDefense}) → ${c.attackerWon ? 'zwycięża atakujący' : 'obrona się utrzymuje'}.`,
     'drama',
   );
+  if (c.type === 'zamach') settleZamach(s);
+  else settleRokosz(s);
+}
 
-  // losses
-  for (const r of [...c.attackers, ...c.defenders]) {
-    const cm = c.commits[r]!;
-    if (r === 'king') {
-      s.king.banners -= Math.ceil(cm.banners / 2);
-      s.king.ducats -= cm.ducats;
-    } else {
-      const m = mag(s, r);
-      m.banners -= Math.ceil(cm.banners / 2);
-      m.ducats -= cm.ducats;
-      m.played = m.played.filter((p) => !cm.cardIds.includes(p.id));
-      if (c.type === 'rokosz' && c.defenders.includes(r)) m.esteemTokens -= 1;
-    }
+/** Half of the committed visible banners (rounded up) and all committed ducats are gone. */
+function payForFight(s: GameState, r: Role) {
+  const cm = s.conflict!.commits[r]!;
+  const p = r === 'king' ? s.king : mag(s, r);
+  p.banners -= Math.ceil(cm.banners / 2);
+  p.ducats -= cm.ducats;
+}
+
+/** Committed cards are lost with their positive Esteem; the shame of a foreign court's help stays. */
+function loseCards(m: MagnateState, ids: string[]) {
+  const lost = (c: BenefitCard) => ids.includes(c.id);
+  m.esteemTokens += [...m.played, ...m.hand].filter(lost).reduce((a, c) => a + Math.min(0, c.esteem), 0);
+  m.played = m.played.filter((c) => !lost(c));
+  m.hand = m.hand.filter((c) => !lost(c));
+}
+
+function settleZamach(s: GameState) {
+  const c = s.conflict!;
+  const houses = c.defenders as HouseId[];
+  const given = houses.map((h) => sacrifice(mag(s, h), c.commits[h]!));
+  payForFight(s, 'king');
+  for (const h of houses) {
+    payForFight(s, h);
+    loseCards(mag(s, h), c.commits[h]!.cardIds);
   }
-
-  if (c.type === 'zamach') {
-    if (c.attackerWon) {
-      log(s, 'Absolutum dominium! Król łamie opór magnatów i wygrywa grę.', 'drama', 'king');
-      finish(s, 'zamachWon', 'king', { kingLast: false });
-    } else {
-      log(s, 'Zamach upadł. Złota wolność ocalona — król kończy na ostatnim miejscu.', 'drama', 'king');
-      finish(s, 'zamachLost', null, { kingLast: true });
-    }
+  if (c.attackerWon) {
+    log(s, 'Absolutum dominium! Król łamie opór magnatów i wygrywa grę.', 'drama', 'king');
+    finish(s, 'zamachWon');
     return;
   }
-  // rokosz
+  log(s, 'Zamach upadł. Złota wolność ocalona, król kończy na ostatnim miejscu.', 'drama', 'king');
+  const most = Math.max(...given);
+  c.heroes = most > 0 ? houses.filter((_, i) => given[i] === most) : [];
+  for (const h of c.heroes) {
+    mag(s, h).esteemTokens += DEFENDER_BONUS;
+    log(s, `${HOUSES[h].name}: +${DEFENDER_BONUS} Estymy za największe poświęcenie w obronie wolności.`, 'drama', h);
+  }
+  finish(s, 'zamachLost');
+}
+
+function settleRokosz(s: GameState) {
+  const c = s.conflict!;
+  const initiator = c.initiator as HouseId;
+  const rebels = c.attackers as HouseId[];
+  for (const r of [...c.attackers, ...c.defenders]) payForFight(s, r);
+  for (const h of c.defenders) {
+    if (h === 'king') continue;
+    const m = mag(s, h);
+    m.esteemTokens -= 1;
+    // A defender takes his cards back, but the ducats spent from them are gone.
+    for (const p of m.played) if (c.commits[h]!.cardIds.includes(p.id)) p.reserve = 0;
+  }
   if (c.attackerWon) {
-    const winner = (c.attackers as HouseId[]).reduce((best, h) =>
-      (strengths[h] ?? 0) > (strengths[best] ?? 0) ? h : best,
-    c.initiator as HouseId);
-    log(s, `Rokosz zwycięski! Król obalony. Wygrywają ${HOUSES[winner].name}.`, 'drama', winner);
-    finish(s, 'rokoszWon', winner, { kingLast: true });
-  } else {
-    for (const h of c.attackers as HouseId[]) {
-      const m = mag(s, h);
-      s.pool += m.deputies;
-      m.deputies = 0;
-      m.banners = 0;
-      m.ducats = 0;
-      m.hand = [];
-      m.played = [];
-      m.eliminated = true;
-      log(s, `${HOUSES[h].name} przegrywają rokosz i odpadają z gry.`, 'drama', h);
+    const claim = (h: HouseId) => c.strengths![h]! + (h === initiator ? INITIATOR_BONUS : 0);
+    // The initiator comes first in `rebels`, so a stable sort lets him win ties.
+    const order = [...rebels].sort((a, b) => claim(b) - claim(a));
+    log(s, `Rokosz zwycięski! Król obalony. Wygrywają ${HOUSES[order[0]].name}.`, 'drama', order[0]);
+    finish(s, 'rokoszWon', order);
+    return;
+  }
+  for (const h of rebels) {
+    const m = mag(s, h);
+    if (h !== initiator) {
+      loseCards(m, c.commits[h]!.cardIds);
+      m.esteemTokens -= 2;
+      log(s, `${HOUSES[h].name}: amnestia po przegranym rokoszu, −2 Estymy i strata zaangażowanych sił.`, 'drama', h);
+      continue;
     }
-    if (activeHouses(s).length === 0) finish(s, 'freedom', 'king', { kingLast: false });
+    s.pool += m.deputies;
+    Object.assign(m, { deputies: 0, banners: 0, ducats: 0, hand: [], played: [], grants: [], eliminated: true });
+    log(s, `${HOUSES[h].name}: przywódca przegranego rokoszu odpada z gry.`, 'drama', h);
   }
 }
 
 function afterSejm(s: GameState) {
   if (s.sejm >= 6) {
-    finish(s, 'freedom', null, { kingLast: false });
+    finish(s, 'freedom');
     enter(s, 'gameOver');
   } else if (s.sejm % 2 === 0) enter(s, 'eraEnd');
   else nextSejm(s);
@@ -989,41 +1035,48 @@ export function roleScore(s: GameState, r: Role): number {
   return r === 'king' ? s.king.track : magnateScore(mag(s, r)).total;
 }
 
-export function standings(s: GameState, kingLast: boolean, forcedWinner: Role | null): Standing[] {
-  const act = activeHouses(s);
-  const elim = s.houses.filter((h) => mag(s, h).eliminated);
-  const cmp = (a: Role, b: Role) => {
-    const d = roleScore(s, b) - roleScore(s, a);
-    if (d) return d;
-    if (a === 'king') return 1;
-    if (b === 'king') return -1;
-    return mag(s, a).grants.length - mag(s, b).grants.length;
-  };
-  let order: Role[] = kingLast ? [...[...act].sort(cmp), 'king'] : ([...act, 'king'] as Role[]).sort(cmp);
-  if (forcedWinner) order = [forcedWinner, ...order.filter((r) => r !== forcedWinner)];
-  order.push(...elim.sort(cmp));
-  return order.map((role, i) => ({
-    role,
-    score: roleScore(s, role),
-    eliminated: role !== 'king' && mag(s, role).eliminated,
-    place: i + 1,
-  }));
+/**
+ * Final order. `rebels` (strongest first) lead after a won rokosz; a king who lost a zamach or was
+ * deposed is last, and the leader of a lost rokosz is behind everybody except such a king.
+ */
+export function standings(s: GameState, reason: GameResult['reason'], rebels: HouseId[] = []): Standing[] {
+  const grants = (r: Role) => (r === 'king' ? Infinity : mag(s, r).grants.length);
+  const compare = (a: Role, b: Role) => roleScore(s, b) - roleScore(s, a) || Number(grants(a) > grants(b)) - Number(grants(a) < grants(b));
+  const others = activeHouses(s).filter((h) => !rebels.includes(h)).sort(compare);
+  const out = s.houses.filter((h) => mag(s, h).eliminated);
+  const order: Role[] =
+    reason === 'zamachWon'
+      ? ['king', ...others, ...out]
+      : reason === 'freedom'
+        ? [...(['king', ...others] as Role[]).sort(compare), ...out]
+        : [...rebels, ...others, ...out, 'king'];
+  const list: Standing[] = [];
+  order.forEach((role, i) => {
+    const prev = order[i - 1];
+    const shared = i > 0 && others.includes(role as HouseId) && others.includes(prev as HouseId) && compare(prev, role) === 0;
+    list.push({
+      role,
+      score: roleScore(s, role),
+      eliminated: out.includes(role as HouseId),
+      place: shared ? list[i - 1].place : i + 1,
+    });
+  });
+  return list;
 }
 
-function finish(s: GameState, reason: GameResult['reason'], winner: Role | null, o: { kingLast: boolean }) {
-  const st = standings(s, o.kingLast, winner);
-  s.result = { winner: st[0].role, reason, standings: st };
-  if (reason === 'freedom') {
-    const w = st[0].role;
-    log(
-      s,
-      w === 'king'
-        ? `Koniec gry. Tor absolutyzmu (${s.king.track}) przewyższa Estymę magnatów — wygrywa król!`
-        : `Koniec gry. Złota wolność! ${HOUSES[w as HouseId].name} z Estymą ${roleScore(s, w)} wygrywają (król: ${s.king.track}).`,
-      'drama',
-      w,
-    );
-  }
+function finish(s: GameState, reason: GameResult['reason'], rebels: HouseId[] = []) {
+  const st = standings(s, reason, rebels);
+  const winners = st.filter((x) => x.place === 1).map((x) => x.role);
+  s.result = { winner: winners[0], winners, reason, standings: st };
+  if (reason !== 'freedom') return;
+  log(
+    s,
+    winners[0] === 'king'
+      ? `Koniec gry. Tor absolutyzmu (${s.king.track}) przewyższa Estymę magnatów: wygrywa król!`
+      : `Koniec gry. Złota wolność! Wygrywają ${winners.map(roleName).join(' i ')}, Estyma ${st[0].score} (król: ${s.king.track}).`,
+    'drama',
+    winners[0],
+  );
 }
 
 export { HOUSES };

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Coat } from '../art/heraldry';
 import { DieFace, VetoIcon } from '../art/icons';
+import { DEFENDER_BONUS } from '../engine/data';
 import { roleName } from '../engine/game';
 import { activeHouses, chancellor, effectiveResistance, magnateScore, sejmBroken, votedForAll } from '../engine/rules';
 import type { GameState, HouseId, Role } from '../engine/types';
@@ -229,6 +230,12 @@ function ConflictStage({ s }: { s: GameState }) {
           {c.strengths && <b className="side-str">{c.strengths[r]}</b>}
         </div>
       ))}
+      {cls === 'attack' && !!c.poolStrength && (
+        <div className="side-member" data-tip="Pospolite ruszenie: drobna szlachta z puli idzie za rokoszem. Ta siła nie należy do żadnego z rokoszan.">
+          <span>szlachta z puli</span>
+          <b className="side-str">{c.poolStrength}</b>
+        </div>
+      )}
       {c.attackPower !== undefined && (
         <div className="side-total">
           siła: <b>{cls === 'attack' ? c.attackPower : c.defensePower}</b>
@@ -276,15 +283,16 @@ function ConflictStage({ s }: { s: GameState }) {
 
 function GameOver({ s, onNewGame, onExit }: { s: GameState; onNewGame: () => void; onExit: () => void }) {
   const r = s.result!;
+  const heroes = r.reason === 'zamachLost' ? s.conflict?.heroes : undefined;
   return (
     <div className="board gameover">
       <div className="board-title">{RESULT_REASON[r.reason]}</div>
       <div className="winner">
         <Coat role={r.winner} size={110} />
         <div>
-          <div className="winner-label">Zwycięzca</div>
-          <div className="winner-name">{roleName(r.winner)}</div>
-          {s.human && <div className="winner-you">{r.winner === s.human ? 'Wygrałeś!' : `Twoje miejsce: ${r.standings.find((x) => x.role === s.human)?.place}.`}</div>}
+          <div className="winner-label">{r.winners.length > 1 ? 'Zwycięzcy' : 'Zwycięzca'}</div>
+          <div className="winner-name">{r.winners.map(roleName).join(' i ')}</div>
+          {s.human && <div className="winner-you">{r.winners.includes(s.human) ? 'Wygrałeś!' : `Twoje miejsce: ${r.standings.find((x) => x.role === s.human)?.place}.`}</div>}
         </div>
       </div>
       <table className="standings">
@@ -306,14 +314,14 @@ function GameOver({ s, onNewGame, onExit }: { s: GameState; onNewGame: () => voi
                   <Coat role={st.role} size={22} /> {roleName(st.role)}
                 </td>
                 <td>
-                  <b>{st.score}</b>
+                  <b>{st.eliminated ? '—' : st.score}</b>
                 </td>
                 <td className="breakdown">
                   {st.role === 'king'
                     ? 'pole toru absolutyzmu'
                     : st.eliminated
-                      ? 'odpadł po rokoszu'
-                      : `3 + znaczniki ${sc!.tokens} + karty ${sc!.cards} + nadania ${sc!.grants} + fundacje ${sc!.foundations}`}
+                      ? 'odpadł jako przywódca przegranego rokoszu'
+                      : `${heroes?.includes(st.role) ? `obrońca wolności, w tym +${DEFENDER_BONUS} · ` : ''}3 + znaczniki ${sc!.tokens} + karty ${sc!.cards} + nadania ${sc!.grants} + fundacje ${sc!.foundations}`}
                 </td>
               </tr>
             );

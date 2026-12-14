@@ -5,6 +5,7 @@ import {
   attackChance,
   blockedLaw,
   cardBanners,
+  committableCards,
   effectiveResistance,
   isCourtier,
   lawAvailable,
@@ -12,6 +13,7 @@ import {
   magnateScore,
   maxMuster,
   strength,
+  poolStrength,
   protection,
   sejmBroken,
   vetoCost,
@@ -89,7 +91,8 @@ export function botDecide(s: GameState, role: Role): Decision | null {
       return chooseCard(s, role as HouseId);
     case 'muster':
       return muster(s, role, r);
-    case 'conflictDeclare':
+    case 'rokoszDeclare':
+    case 'zamachDeclare':
       return declare(s, role, r);
     case 'rokoszSides':
       return side(s, role as HouseId, r);
@@ -342,7 +345,7 @@ function fullCommit(s: GameState, role: Role, ctx: StrengthCtx): Commitment {
   const m = mag(s, role);
   return {
     banners: m.banners,
-    cardIds: m.played.filter((p) => cardBanners(p, ctx) > 0).map((p) => p.id),
+    cardIds: committableCards(m, ctx).filter((p) => cardBanners(p, ctx) > 0).map((p) => p.id),
     ducats: m.ducats,
   };
 }
@@ -368,7 +371,7 @@ function declare(s: GameState, role: Role, r: () => number): Decision {
     return { kind: 'declare', declare: chance >= need && r() < 0.85 };
   }
   const h = role as HouseId;
-  const mine = strength(s, h, fullCommit(s, h, { rokoszanin: true }), { rokoszanin: true }).total + 3;
+  const mine = strength(s, h, fullCommit(s, h, { rokoszanin: true }), { rokoszanin: true }).total + poolStrength(s);
   const king = strength(s, 'king', fullCommit(s, 'king', {})).total;
   const courtiers = act.filter((x) => x !== h && isCourtier(mag(s, x)));
   const defenders = king + courtiers.reduce((a, x) => a + estMagnateStrength(s, x, true), 0) * 0.3;
@@ -383,7 +386,7 @@ function side(s: GameState, h: HouseId, r: () => number): Decision {
   const c = s.conflict!;
   const init = c.initiator as HouseId;
   const mine = strength(s, h, fullCommit(s, h, { rokoszanin: true }), { rokoszanin: true }).total;
-  const initStr = strength(s, init, fullCommit(s, init, { rokoszanin: true }), { rokoszanin: true }).total + 3;
+  const initStr = strength(s, init, fullCommit(s, init, { rokoszanin: true }), { rokoszanin: true }).total + poolStrength(s);
   const king = strength(s, 'king', fullCommit(s, 'king', {})).total;
   const chance = attackChance(Math.round(initStr + mine - king));
   if (mine > initStr && chance > 0.55) return { kind: 'side', side: 'join' };

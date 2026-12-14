@@ -38,7 +38,8 @@ export const PHASE_TITLE: Record<Phase, string> = {
   cards: 'Karta korzyści',
   settlement: 'Rozliczenie',
   muster: 'Zaciąg',
-  conflictDeclare: 'Rokosz albo zamach?',
+  rokoszDeclare: 'Rokosz?',
+  zamachDeclare: 'Zamach?',
   rokoszSides: 'Rokosz: wybór stron',
   conflictCommit: 'Starcie: tajne zaangażowanie',
   conflictResult: 'Wynik starcia',
@@ -75,13 +76,14 @@ export const PHASE_HELP: Record<Phase, string> = {
     'Przyjęte ustawy: skutek, dyrektywa, tor i karta nadań dla króla. Upadłe: król +1 poseł z puli. Blokujący oddają królowi 1 posła i raz na epokę biorą +1 Estymy. Oferty: nadania i czeki. Sejm, który coś uchwalił: król +1. Progi 22/28/34 posłów: +3 chorągwie.',
   muster:
     'Każdy może kupić jawne chorągwie: 2 dukaty = 1 chorągiew (Radziwiłłowie 3 = 2). Wszyscy widzą, kto się zbroi.',
-  conflictDeclare:
-    'Od 3. sejmu: magnat może ogłosić rokosz (po sejmach 3–5, raz na grę), król — zamach (po każdym sejmie od 3.). Rozstrzyga siła i kości.',
+  rokoszDeclare:
+    'W sejmach 3–5, po rozliczeniu ofert i przed zaciągiem, jeden magnat może ogłosić rokosz: raz na grę dla całego stołu. Gdy chętnych jest kilku, pierwszeństwo ma siedzący najbliżej po lewej stronie króla.',
+  zamachDeclare: 'Od 3. sejmu, po rokoszu albo zamiast niego, król może raz w grze ogłosić zamach. Każdy zamach kończy grę.',
   rokoszSides: 'Pozostali magnaci wybierają: przyłączam się, bronię króla (tylko stronnicy dworu, −1 Estymy) albo neutralność.',
   conflictCommit:
-    'W zaciśniętej dłoni: ile chorągwi jawnych, które zagrane karty korzyści i ile dukatów (3 = 1 siły) angażujesz. Posłowie liczą się automatycznie (5 = 1, rokoszanie 3 = 1), król dodaje tor ÷ 3.',
+    'Każdy w tajemnicy wybiera, ile angażuje: chorągwie jawne, karty korzyści i dukaty (3 = 1 siły). Posłowie liczą się sami: 5 = 1, u rokoszan 3 = 1. Rokoszanie mogą użyć kart obcych dworów prosto z ręki i mają wspólnie +1 za każdych 3 posłów w puli. Król dodaje tor ÷ 3 i siłę z ustaw. W zamachu chorągwie magnatów bronią się automatycznie.',
   conflictResult:
-    'Różnica sił + k6 atakującego − k6 obrońcy > 0 → wygrywa atakujący. Obie strony tracą połowę zaangażowanych chorągwi, wydane dukaty i zaangażowane karty.',
+    'Różnica sił + k6 atakującego − k6 obrońcy > 0 → wygrywa atakujący. Każdy traci połowę zaangażowanych chorągwi jawnych i wydane dukaty. Zaangażowane karty przepadają w zamachu i po przegranym rokoszu (ujemna Estyma zostaje); obrońcy króla swoje karty odzyskują.',
   eraEnd: 'Żołd: magnat 1 dukat za każde 2 chorągwie, król 1 za każde 3. Kogo nie stać — rozpuszcza wojsko. Niezagrane karty korzyści przepadają.',
   gameOver: 'Magnat: 3 + znaczniki + Estyma z kart i nadań + fundacje (4 d = 1). Król: pole toru. Remis wygrywa magnat.',
 };

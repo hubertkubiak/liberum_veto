@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { Coat } from '../art/heraldry';
 import { BannerIcon, DucatIcon, VetoIcon } from '../art/icons';
 import { CHECK_VALUES, HOUSES, KING_UPKEEP_PER, MAGNATE_UPKEEP_PER } from '../engine/data';
-import { bestBenefit, roleName } from '../engine/game';
+import { bestBenefit, conflictCtx, roleName } from '../engine/game';
 import {
   activeHouses,
   attackChance,
   bannersOf,
   blockedLaw,
+  cardBanners,
+  committableCards,
   ducatsOf,
   effectiveResistance,
   isCourtier,
@@ -18,8 +20,10 @@ import {
   musterCost,
   musterLimit,
   musterRates,
+  poolStrength,
   protection,
   publicEsteem,
+  sacrifice,
   sejmBroken,
   strength,
   supportNeeded,
@@ -140,7 +144,8 @@ function Decide({ s, act }: { s: GameState; act: (d: Decision) => void }) {
       return <CardDecision s={s} h={h as HouseId} act={act} />;
     case 'muster':
       return <MusterDecision s={s} h={h} act={act} />;
-    case 'conflictDeclare':
+    case 'rokoszDeclare':
+    case 'zamachDeclare':
       return <DeclareDecision s={s} h={h} act={act} />;
     case 'rokoszSides':
       return <SideDecision s={s} h={h as HouseId} act={act} />;
@@ -666,16 +671,15 @@ function MusterDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
 
 function DeclareDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decision) => void }) {
   const info = useMemo(() => {
+    const king = strength(s, 'king', { banners: s.king.banners, cardIds: [], ducats: s.king.ducats }).total;
     if (h === 'king') {
-      const mine = strength(s, 'king', { banners: s.king.banners, cardIds: [], ducats: s.king.ducats }).total;
-      const theirs = activeHouses(s).reduce((a, x) => a + mag(s, x).banners + Math.floor(mag(s, x).deputies / 5), 0);
-      return { mine, theirs, label: 'jawna siła magnatów (bez ukrytych kart i dukatów)' };
+      const theirs = activeHouses(s).reduce((a, x) => a + strength(s, x, { banners: mag(s, x).banners, cardIds: [], ducats: 0 }).total, 0);
+      return { mine: king, theirs, label: 'jawna siła magnatów (bez ukrytych kart i dukatów)' };
     }
     const m = mag(s, h);
-    const mine =
-      strength(s, h, { banners: m.banners, cardIds: m.played.map((c) => c.id), ducats: m.ducats }, { rokoszanin: true }).total + 3;
-    const theirs = strength(s, 'king', { banners: s.king.banners, cardIds: [], ducats: s.king.ducats }).total;
-    return { mine, theirs, label: 'maksymalna siła króla' };
+    const ctx = { rokoszanin: true };
+    const all = { banners: m.banners, cardIds: committableCards(m, ctx).map((c) => c.id), ducats: m.ducats };
+    return { mine: strength(s, h, all, ctx).total + poolStrength(s), theirs: king, label: 'maksymalna siła króla (bez obrońców)' };
   }, [s, h]);
   const chance = Math.round(attackChance(info.mine - info.theirs) * 100);
   return (
@@ -683,10 +687,11 @@ function DeclareDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisi
       <p className="help">
         {h === 'king'
           ? 'Zamach: atakujesz wszystkich magnatów. Wygrana = absolutum dominium i zwycięstwo. Przegrana = koniec gry i ostatnie miejsce.'
-          : 'Rokosz: ogłaszasz bunt przeciw królowi (raz na grę). Wygrana = wygrywasz grę (jeśli masz największą siłę wśród rokoszan). Przegrana = odpadasz.'}
+          : 'Rokosz: ogłaszasz bunt przeciw królowi (raz na grę). Wygrana kończy grę i wygrywa najsilniejszy rokoszanin, a Ty w tym porównaniu doliczasz +3. Przegrana = odpadasz z gry.'}
       </p>
       <div className="odds">
-        Twoja maks. siła <b>{info.mine}</b> vs {info.label} <b>{info.theirs}</b> → orientacyjna szansa <b>{chance}%</b>
+        Twoja maks. siła <b>{info.mine}</b>
+        {h !== 'king' && ` (w tym ${poolStrength(s)} z puli szlachty)`} vs {info.label} <b>{info.theirs}</b> → orientacyjna szansa <b>{chance}%</b>
       </div>
       <div className="row-buttons">
         <button className="btn btn-danger" onClick={() => act({ kind: 'declare', declare: true })}>
@@ -705,8 +710,8 @@ function SideDecision({ s, h, act }: { s: GameState; h: HouseId; act: (d: Decisi
   return (
     <div className="decide">
       <p className="help">
-        {roleName(s.conflict!.initiator)} ogłaszają rokosz. Jeśli rokosz wygra, zwycięża rokoszanin z największą siłą (inicjator ma +3). Jeśli
-        przegra — wszyscy rokoszanie odpadają.
+        {roleName(s.conflict!.initiator)} ogłaszają rokosz. Jeśli wygra, zwycięża rokoszanin z największą siłą (inicjator dolicza +3), a pozostali
+        rokoszanie są tuż za nim. Jeśli przegra, odpada tylko inicjator; przyłączeni tracą zaangażowane siły i 2 Estymy.
       </p>
       <div className="row-buttons">
         <button className="btn btn-danger" onClick={() => act({ kind: 'side', side: 'join' })}>
@@ -725,53 +730,65 @@ function SideDecision({ s, h, act }: { s: GameState; h: HouseId; act: (d: Decisi
 
 function CommitDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decision) => void }) {
   const c = s.conflict!;
-  const defending = c.defenders.includes(h);
+  const ctx = conflictCtx(c, h);
   const isKing = h === 'king';
-  const banners = isKing ? s.king.banners : mag(s, h).banners;
-  const ducats = isKing ? s.king.ducats : mag(s, h).ducats;
-  const played = isKing ? [] : mag(s, h).played;
-  const [b, setB] = useState(banners);
+  const p = isKing ? s.king : mag(s, h);
+  const available = isKing ? [] : committableCards(mag(s, h), ctx);
+  const [b, setB] = useState(p.banners);
   const [d, setD] = useState(0);
-  const [cards, setCards] = useState<string[]>(played.filter((p) => p.banners > 0).map((p) => p.id));
-  const st = strength(s, h, { banners: b, cardIds: cards, ducats: d }, { rokoszanin: c.type === 'rokosz' && !defending, zamachDefense: c.type === 'zamach' && defending });
+  const [cards, setCards] = useState<string[]>(available.filter((x) => cardBanners(x, ctx) > 0 && x.esteem <= 0).map((x) => x.id));
+  const commit = { banners: b, cardIds: cards, ducats: d };
+  const st = strength(s, h, commit, ctx);
   return (
     <div className="decide">
       <p className="help">
-        Zaangażuj siły w tajemnicy. Po starciu tracisz połowę zaangażowanych chorągwi, wydane dukaty i zaangażowane karty (razem z ich Estymą).
+        Zaangażuj siły w tajemnicy. Tracisz połowę zaangażowanych chorągwi jawnych i wydane dukaty.{' '}
+        {ctx.zamachDefense
+          ? 'Chorągwie jawne i posłowie bronią się automatycznie. Zaangażowane karty przepadają z dodatnią Estymą, ujemna zostaje. Kto poświęci najwięcej, dostaje po obronie +3 Estymy.'
+          : ctx.rokoszanin
+            ? 'Możesz użyć kart obcych dworów prosto z ręki. Po przegranej zaangażowane karty przepadają, a ich ujemna Estyma zostaje.'
+            : isKing
+              ? ''
+              : 'Jako obrońca króla odzyskasz karty, ale bez wydanej z nich rezerwy dukatów.'}
       </p>
       <div className="commit-grid">
+        {!ctx.zamachDefense && (
+          <label>
+            Chorągwie jawne: <b>{b}</b> / {p.banners}
+            <input type="range" min={0} max={p.banners} value={b} onChange={(e) => setB(+e.target.value)} />
+          </label>
+        )}
         <label>
-          Chorągwie jawne: <b>{b}</b> / {banners}
-          <input type="range" min={0} max={banners} value={b} onChange={(e) => setB(+e.target.value)} />
-        </label>
-        <label>
-          Dukaty na szybki zaciąg (3 = 1): <b>{d}</b> / {ducats}
-          <input type="range" min={0} max={ducats} step={1} value={d} onChange={(e) => setD(+e.target.value)} />
+          Dukaty na szybki zaciąg (3 = 1): <b>{d}</b> / {p.ducats}
+          <input type="range" min={0} max={p.ducats} step={1} value={d} onChange={(e) => setD(+e.target.value)} />
         </label>
       </div>
-      {played.length > 0 && (
+      {available.length > 0 && (
         <div className="card-pick">
-          <span>Zagrane karty korzyści do zaangażowania:</span>
+          <span>Karty korzyści do zaangażowania{ctx.rokoszanin ? ' (zagrane i obce dwory z ręki)' : ''}:</span>
           <div className="choice-cards">
-            {played.map((p) => (
+            {available.map((x) => (
               <BenefitCardView
-                key={p.id}
-                card={p}
+                key={x.id}
+                card={x}
                 size="sm"
-                selected={cards.includes(p.id)}
-                onClick={() => setCards((x) => (x.includes(p.id) ? x.filter((y) => y !== p.id) : [...x, p.id]))}
+                selected={cards.includes(x.id)}
+                onClick={() => setCards((v) => (v.includes(x.id) ? v.filter((y) => y !== x.id) : [...v, x.id]))}
               />
             ))}
           </div>
         </div>
       )}
       <div className="odds">
-        Siła: chorągwie {st.banners} + ukryte {st.hidden} + posłowie {st.deputies} + dukaty {st.ducats}
+        Siła: chorągwie {st.banners}
+        {!isKing && ` + ukryte ${st.hidden}`} + posłowie {st.deputies} + dukaty {st.ducats}
         {isKing ? ` + tor ${st.track}` : ''}
-        {st.special ? ` + ${isKing ? 'ustawy' : 'buława'} ${st.special}` : ''}
-        {c.type === 'rokosz' && h === c.initiator ? ' + inicjator 3' : ''} = <b>{st.total + (c.type === 'rokosz' && h === c.initiator ? 3 : 0)}</b>
+        {st.special ? ` + ${isKing ? 'ustawy' : 'buława'} ${st.special}` : ''} = <b>{st.total}</b>
+        {ctx.rokoszanin && ` · rokoszanie razem dostają jeszcze ${poolStrength(s)} z puli`}
+        {ctx.rokoszanin && h === c.initiator && ' · przy wyłanianiu zwycięzcy doliczasz +3'}
+        {ctx.zamachDefense && ` · poświęcenie: ${sacrifice(mag(s, h as HouseId), commit)} E`}
       </div>
-      <button className="btn btn-primary" onClick={() => act({ kind: 'commit', commit: { banners: b, cardIds: cards, ducats: d } })}>
+      <button className="btn btn-primary" onClick={() => act({ kind: 'commit', commit })}>
         Zaciśnij dłoń
       </button>
     </div>

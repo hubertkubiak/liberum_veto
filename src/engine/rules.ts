@@ -236,6 +236,22 @@ export function cardBanners(c: BenefitCard, ctx: StrengthCtx): number {
   return c.banners;
 }
 
+/** Played cards, plus foreign-court cards straight from a rebel's hand. */
+export function committableCards(m: MagnateState, ctx: StrengthCtx): BenefitCard[] {
+  return ctx.rokoszanin ? [...m.played, ...m.hand.filter((c) => c.committableFromHandInRokosz)] : m.played;
+}
+
+/** The petty nobility follows a rokosz: one strength shared by all rebels per 3 deputies in the pool. */
+export function poolStrength(s: GameState): number {
+  return Math.floor(s.pool / 3);
+}
+
+/** Esteem a magnate gives up by committing cards and ducats against a zamach. */
+export function sacrifice(m: MagnateState, c: Commitment): number {
+  const cards = m.played.filter((p) => c.cardIds.includes(p.id));
+  return cards.reduce((a, p) => a + Math.max(0, p.esteem) + p.reserve / 4, c.ducats / 4);
+}
+
 export interface StrengthBreakdown {
   banners: number;
   hidden: number;
@@ -259,8 +275,8 @@ export function strength(s: GameState, role: Role, c: Commitment, ctx: StrengthC
     };
     return { ...b, total: b.banners + b.deputies + b.ducats + b.track + b.special };
   }
+  const cards = committableCards(mag(s, role), ctx).filter((p) => c.cardIds.includes(p.id));
   const m = mag(s, role);
-  const cards = m.played.filter((p) => c.cardIds.includes(p.id));
   const hidden = cards.reduce((a, p) => a + cardBanners(p, ctx), 0);
   const reserve = cards.reduce((a, p) => a + p.reserve, 0);
   const b = {

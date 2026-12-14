@@ -51,7 +51,7 @@ export const TIPS: Record<RoleKind, Partial<Record<Phase, string>>> = {
       'Obietnice nie wiążą. Możesz grozić tym, którzy planują weto, albo sugerować hojność, by skłonić niezdecydowanych do głosowania ZA.',
     muster:
       'Chorągwie nie dają punktów, ale chronią przed rokoszem (od 3. sejmu) i są potrzebne do zamachu. Zostaw w skarbie dość dukatów na czeki w kolejnym sejmie i na żołd po sejmach 2 i 4 (1 d za 3 chorągwie).',
-    conflictDeclare:
+    zamachDeclare:
       'Zamach to rzut na wszystko: wygrana kończy grę Twoim zwycięstwem, przegrana — ostatnim miejscem. Ryzykuj, gdy masz wyraźną przewagę siły albo gdy na torze przegrywasz i nie masz już czasu.',
     conflictCommit:
       'Zaangażuj tyle, ile trzeba, by wygrać — połowę zaangażowanych chorągwi i tak stracisz. Tor daje Ci siłę automatycznie.',
@@ -66,7 +66,7 @@ export const TIPS: Record<RoleKind, Partial<Record<Phase, string>>> = {
       'Kluczowe pytanie: kto jest Twoim głównym rywalem? Jeśli król zbliża się na torze do Twojej Estymy — blokuj (głos PRZECIW, a jeśli ustawa upadnie: +1 Estymy). Jeśli wyprzedzają Cię inni magnaci — oferta króla może Cię wynieść nad nich. Weto zrywa cały sejm: król nie dostaje toru, ale kosztuje Cię dukaty i 3 posłów.',
     muster:
       'Zbrojenie ma sens, jeśli planujesz rokosz albo boisz się zamachu króla. Inaczej dukaty lepiej zachować — na koniec dają fundacje (4 d = 1 Estymy), a za wojsko płacisz żołd po sejmach 2 i 4.',
-    conflictDeclare:
+    rokoszDeclare:
       'Rokosz (raz na grę): wygrana = wygrywasz grę, jeśli masz największą siłę wśród rokoszan; przegrana = odpadasz. Twoi posłowie liczą się mocniej (3 = 1). Pozostali magnaci mogą się przyłączyć — albo bronić króla.',
     rokoszSides:
       'Przyłączenie się może dać Ci zwycięstwo, ale tylko jeśli będziesz najsilniejszy wśród rokoszan. Neutralność jest bezpieczna. Obrona króla kosztuje 1 Estymę, ale osłabia rywala.',

@@ -285,5 +285,9 @@ export const TRACK_STRENGTH_DIV = 3;
 /** Banners covered by one ducat of upkeep. */
 export const KING_UPKEEP_PER = 3;
 export const MAGNATE_UPKEEP_PER = 2;
+/** Added to the rokosz initiator's strength when the rebels compare who wins (not to the fight itself). */
+export const INITIATOR_BONUS = 3;
+/** Esteem for the magnate who sacrificed the most in a won defence against a zamach. */
+export const DEFENDER_BONUS = 3;
 /** Printed resistance from which a vetoed law counts as an important reform. */
 export const IMPORTANT_RESISTANCE = 12;
