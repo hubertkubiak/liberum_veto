@@ -15,6 +15,7 @@ import {
   magnateScore,
   maxMuster,
   musterCost,
+  musterLimit,
   musterRates,
   publicEsteem,
   strength,
@@ -507,6 +508,7 @@ function MusterDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
   const max = maxMuster(s, h, ducats);
   const [n, setN] = useState(0);
   const cost = musterCost(s, h, n);
+  const limit = musterLimit(s, h);
   const banners = h === 'king' ? s.king.banners : mag(s, h).banners;
   const upkeepPer = h === 'king' ? KING_UPKEEP_PER : MAGNATE_UPKEEP_PER;
   // Upkeep is paid after sejms 2 and 4 only; the game ends right after sejm 6.
@@ -535,7 +537,8 @@ function MusterDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
       </div>
       <p className="help muster-effect">
         Kurs: {musterRates(s, h).map(([d, b]) => `${d} d = ${b} ch.`).join(' albo ')}
-        {h === 'radziwill' ? ' (prywatna armia Radziwiłłów — liczymy najtańszy wariant)' : ''}. Zostanie Ci <b>{ducats - cost} d</b>
+        {musterRates(s, h).length > 1 ? ' (liczymy najtańszy wariant)' : ''}.
+        {Number.isFinite(limit) && ` Ustawa I.3: zaciągiem najwyżej do 12 chorągwi, możesz kupić jeszcze ${limit}.`} Zostanie Ci <b>{ducats - cost} d</b>
         {h !== 'king' && (
           <>
             {' '}

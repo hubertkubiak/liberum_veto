@@ -146,6 +146,7 @@ export function musterAllowed(s: GameState): boolean {
 export function musterRates(s: GameState, role: Role): [number, number][] {
   const rates: [number, number][] = [[2, 1]];
   if (role === 'radziwill') rates.push([3, 2]);
+  if (s.envoy?.musterRateAll) rates.push(s.envoy.musterRateAll);
   if (role === 'king') {
     for (const l of s.directives) if (l.directive.kingMusterRate) rates.push(l.directive.kingMusterRate);
   }
@@ -166,9 +167,17 @@ export function musterCost(s: GameState, role: Role, n: number): number {
   return best[n];
 }
 
+/** Banners a role may still buy: law I.3 caps the king's mustering until I.4 lifts the cap. */
+export function musterLimit(s: GameState, role: Role): number {
+  if (role !== 'king' || directiveFlag(s, 'removeKingMusterCap')) return Infinity;
+  const caps = s.directives.flatMap((l) => l.directive.kingMusterCap ?? []);
+  return caps.length ? Math.max(0, Math.min(...caps) - s.king.banners) : Infinity;
+}
+
 export function maxMuster(s: GameState, role: Role, ducats: number): number {
+  const limit = Math.min(40, musterLimit(s, role));
   let n = 0;
-  while (musterCost(s, role, n + 1) <= ducats && n < 40) n++;
+  while (n < limit && musterCost(s, role, n + 1) <= ducats) n++;
   return n;
 }
 

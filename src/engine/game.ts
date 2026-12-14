@@ -27,6 +27,7 @@ import {
   magnateIncome,
   magnateScore,
   magnateTax,
+  maxMuster,
   musterAllowed,
   musterCost,
   strength,
@@ -703,20 +704,14 @@ function discardCard(s: GameState, h: HouseId, cardId: string | null) {
 
 function resolveMuster(s: GameState) {
   for (const r of s.waitingFor) {
-    const buy = Math.max(0, Math.floor(decision(s, r, 'muster')?.buy ?? 0));
+    const wanted = Math.max(0, Math.floor(decision(s, r, 'muster')?.buy ?? 0));
+    const buy = Math.min(wanted, maxMuster(s, r, ducatsOf(s, r)));
     if (!buy) continue;
     const cost = musterCost(s, r, buy);
-    if (r === 'king') {
-      if (cost > s.king.ducats) continue;
-      s.king.ducats -= cost;
-      s.king.banners += buy;
-    } else {
-      const m = mag(s, r);
-      if (cost > m.ducats) continue;
-      m.ducats -= cost;
-      m.banners += buy;
-    }
-    log(s, `${roleName(r)} zaciągają ${buy} chorągwi za ${cost} d.`, 'info', r);
+    const p = r === 'king' ? s.king : mag(s, r);
+    p.ducats -= cost;
+    p.banners += buy;
+    log(s, `${roleName(r)}: zaciąg, chorągwie +${buy} za ${cost} d.`, 'info', r);
   }
 }
 
@@ -867,7 +862,7 @@ function endEra(s: GameState) {
   if (s.king.ducats >= kUp) s.king.ducats -= kUp;
   else {
     const keep = s.king.ducats * KING_UPKEEP_PER;
-    log(s, `Król nie ma na żołd: rozpuszcza ${s.king.banners - keep} chorągwi.`, 'info', 'king');
+    log(s, `Król nie ma na żołd: traci chorągwie (${s.king.banners - keep}).`, 'info', 'king');
     s.king.banners = keep;
     s.king.ducats = 0;
   }
@@ -877,7 +872,7 @@ function endEra(s: GameState) {
     if (m.ducats >= up) m.ducats -= up;
     else {
       const keep = m.ducats * MAGNATE_UPKEEP_PER;
-      log(s, `${HOUSES[h].name} nie mają na żołd: rozpuszczają ${m.banners - keep} chorągwi.`, 'info', h);
+      log(s, `${HOUSES[h].name} nie mają na żołd: tracą chorągwie (${m.banners - keep}).`, 'info', h);
       m.banners = keep;
       m.ducats = 0;
     }
