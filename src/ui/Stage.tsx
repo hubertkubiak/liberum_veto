@@ -120,6 +120,8 @@ function VoteReveal({ s }: { s: GameState }) {
           const tie = s.phase === 'tieBreak' && i === s.voteIndex;
           const total = Math.max(100, t.za, t.przeciw + t.resistance);
           const verdict = broken ? 'zerwana' : t.passed ? 'przyjęta' : 'upada';
+          // Until the veto step is over a won vote is only a majority.
+          const stamp = verdict === 'przyjęta' && s.phase !== 'cards' ? 'większość' : verdict;
           return (
             <div key={l.id} className="reveal-law">
               <LawCardView law={l} size="sm" />
@@ -152,7 +154,7 @@ function VoteReveal({ s }: { s: GameState }) {
                   ))}
                 </div>
                 {t.tieBreaker && <div className="small">Remis rozstrzyga pieczęć: {roleName(t.tieBreaker)}</div>}
-                {tie ? <div className="small">Remis: decyduje {roleName(chancellor(s)!)}</div> : <div className={`stamp stamp-${verdict}`}>{verdict}</div>}
+                {tie ? <div className="small">Remis: decyduje {roleName(chancellor(s)!)}</div> : <div className={`stamp stamp-${verdict}`}>{stamp}</div>}
               </div>
             </div>
           );

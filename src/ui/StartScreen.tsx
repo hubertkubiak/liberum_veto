@@ -19,7 +19,7 @@ export function StartScreen({ onStart }: { onStart: (o: GameOptions) => void }) 
             Jeden gracz jest królem i chce wzmocnić władzę. Pozostali to magnaci: razem bronią złotej wolności, ale każdy gra o
             własne zwycięstwo.
           </p>
-          <p className="start-meta">4–5 graczy · 6 sejmów w 3 epokach · wersja robocza 0.4</p>
+          <p className="start-meta">4–5 graczy · 6 sejmów w 3 epokach · zasady v0.4.1</p>
         </div>
       </div>
 
