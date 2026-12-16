@@ -14,9 +14,9 @@ const CALM: EnvoyCard = { id: 'e-calm', name: 'Spokój', text: 'Bez efektu', art
 
 export type Moves = Partial<Record<Role, Decision>>;
 
-/** Five-player game without random envoys. */
-export function newGame(seed = 1): GameState {
-  const s = createGame({ players: 5, human: null, seed });
+/** Game without random envoys, five players unless asked otherwise. */
+export function newGame(seed = 1, players: 4 | 5 = 5): GameState {
+  const s = createGame({ players, human: null, seed });
   s.envoy = CALM;
   s.envoyDeck = s.envoyDeck.map(() => CALM);
   return s;

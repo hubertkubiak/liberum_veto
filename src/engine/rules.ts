@@ -32,8 +32,19 @@ function directiveFlag(s: GameState, key: keyof LawDirective): boolean {
   return s.directives.some((l) => Boolean(l.directive[key]));
 }
 
+/** Four players: the king alone at the table with three houses. */
+export function fourPlayers(s: GameState): boolean {
+  return s.houses.length === 3;
+}
+
+/** With fewer houses holding crown lands the king earns 6 ducats instead of 4. */
 export function kingIncome(s: GameState): number {
-  return 4 + directiveSum(s, 'kingIncomePerSejm');
+  return (fourPlayers(s) ? 6 : 4) + directiveSum(s, 'kingIncomePerSejm');
+}
+
+/** Track bonus for a sejm that passed a law; with five players the success belongs to the magnates who backed it. */
+export function trackPerSuccessfulSejm(s: GameState): number {
+  return fourPlayers(s) ? 1 : 0;
 }
 
 /** Ducats a magnate takes from the bank at the start of each sejm. */
@@ -253,10 +264,23 @@ export function poolStrength(s: GameState): number {
   return Math.floor(s.pool / 3);
 }
 
-/** Esteem a magnate gives up by committing cards and ducats against a zamach. */
+/** Ducat reserve on the cards a magnate commits; quick muster spends it before the treasury. */
+export function committedReserve(m: MagnateState, c: Commitment, ctx: StrengthCtx = {}): number {
+  return committableCards(m, ctx)
+    .filter((p) => c.cardIds.includes(p.id))
+    .reduce((a, p) => a + p.reserve, 0);
+}
+
+/** Part of the quick muster paid from the treasury, after the reserves of committed cards. */
+export function treasuryPart(m: MagnateState, c: Commitment, ctx: StrengthCtx = {}): number {
+  return Math.max(0, c.ducats - committedReserve(m, c, ctx));
+}
+
+/** Esteem a magnate gives up against a zamach: committed cards are lost with their whole reserve. */
 export function sacrifice(m: MagnateState, c: Commitment): number {
+  const ctx = { zamachDefense: true };
   const cards = m.played.filter((p) => c.cardIds.includes(p.id));
-  return cards.reduce((a, p) => a + Math.max(0, p.esteem) + p.reserve / 4, c.ducats / 4);
+  return cards.reduce((a, p) => a + Math.max(0, p.esteem) + p.reserve / 4, treasuryPart(m, c, ctx) / 4);
 }
 
 export interface StrengthBreakdown {
@@ -285,12 +309,11 @@ export function strength(s: GameState, role: Role, c: Commitment, ctx: StrengthC
   const cards = committableCards(mag(s, role), ctx).filter((p) => c.cardIds.includes(p.id));
   const m = mag(s, role);
   const hidden = cards.reduce((a, p) => a + cardBanners(p, ctx), 0);
-  const reserve = cards.reduce((a, p) => a + p.reserve, 0);
   const b = {
     banners: c.banners,
     hidden,
     deputies: Math.floor(m.deputies / (ctx.rokoszanin ? 3 : 5)),
-    ducats: Math.floor((c.ducats + reserve) / 3),
+    ducats: Math.floor(c.ducats / 3),
     track: 0,
     special: militaryTitlesActive(s) ? m.grants.reduce((a, g) => a + (g.conflictStrength ?? 0), 0) : 0,
   };

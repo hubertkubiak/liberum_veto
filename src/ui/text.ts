@@ -49,7 +49,7 @@ export const PHASE_TITLE: Record<Phase, string> = {
 
 export const PHASE_HELP: Record<Phase, string> = {
   income:
-    'Król bierze z banku 4 dukaty (plus dyrektywy), a magnaci dochód z dzierżaw i starostw. Odkrywa się poselstwo — wizyta obcego dworu albo wydarzenie, które zmienia jedną zasadę tylko w tym sejmie.',
+    'Król bierze z banku 4 dukaty, przy 4 graczach 6 (plus dyrektywy), a magnaci dochód z dzierżaw i starostw. Odkrywa się poselstwo — wizyta obcego dworu albo wydarzenie, które zmienia jedną zasadę tylko w tym sejmie.',
   plague: 'Każdy gracz płaci 2 dukaty albo rozpuszcza 1 chorągiew. Kto nie ma wyboru, traci to, co ma.',
   agenda:
     'Ustawy bieżącej epoki leżą odkryte. Król wybiera 2 dowolne nierozpatrzone i ustala kolejność głosowania. Upadłą albo zerwaną może zaproponować ponownie w kolejnym sejmie tej epoki. Każda ustawa ma opór (posłowie z puli przeciw), punkty toru, skutek natychmiastowy i trwałą dyrektywę.',
@@ -73,7 +73,7 @@ export const PHASE_HELP: Record<Phase, string> = {
   cards:
     'Kto przyjął ofertę, odrzuca kartę korzyści. Kto ją odrzucił, zagrywa kartę zakrytą przed siebie. Magnat, któremu weto odebrało przyjętą ofertę, wybiera: zagrać albo odrzucić.',
   settlement:
-    'Przyjęte ustawy: skutek, dyrektywa, tor i karta nadań dla króla. Upadłe: król +1 poseł z puli. Blokujący oddają królowi 1 posła i raz na epokę biorą +1 Estymy. Oferty: nadania i czeki. Sejm, który coś uchwalił: król +1. Progi 22/28/34 posłów: +3 chorągwie.',
+    'Przyjęte ustawy: skutek, dyrektywa, tor i karta nadań dla króla. Upadłe: król +1 poseł z puli. Blokujący oddają królowi 1 posła i raz na epokę biorą +1 Estymy. Oferty: nadania i czeki. Sejm, który coś uchwalił: przy 4 graczach król +1. Progi 22/28/34 posłów: +3 chorągwie.',
   muster:
     'Każdy może kupić jawne chorągwie: 2 dukaty = 1 chorągiew (Radziwiłłowie 3 = 2). Starcia były przed zaciągiem, więc to wojsko zadziała najwcześniej w następnym sejmie.',
   rokoszDeclare:

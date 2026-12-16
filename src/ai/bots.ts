@@ -349,7 +349,12 @@ function veto(s: GameState, h: HouseId, r: () => number): Decision {
   // A magnate who stays far behind either way gains little from hurting the leader.
   const relevant = broken.mine >= broken.top - 1.5 ? 1 : 0.35;
   const gain = (broken.mine - broken.top - (now.mine - now.top)) * relevant;
-  let need = 1 + (1 - s.traits[h]!.boldness) * 1.3 + r() * 0.5;
+  // Vetoing costs more than it seems: frequent vetoers win less often, and others may break the sejm anyway.
+  let need = 2 + (1 - s.traits[h]!.boldness) * 1.3 + r() * 0.5;
+  const others = activeHouses(s).filter((x) => x !== h && s.ballots.some((b) => b.passed && !b.votes[x]));
+  need += others.length * 0.4;
+  // A cheap veto is no reason to use it.
+  if (h === 'lubomirski') need += 0.5;
   // A lead that survives the sejm is not worth a fight; losing at the very end is.
   if (now.mine > now.top + 1) need += 1.5;
   if (s.sejm === SEJMS && now.mine < now.top && broken.mine >= broken.top) need -= 0.5;
@@ -416,7 +421,7 @@ function fullCommit(s: GameState, role: Role, ctx: StrengthCtx): Commitment {
   if (role === 'king') return { banners: s.king.banners, cardIds: [], ducats: s.king.ducats };
   const m = mag(s, role);
   const cards = committableCards(m, ctx).filter((c) => cardBanners(c, ctx) > 0 || c.reserve > 0);
-  return { banners: m.banners, cardIds: cards.map((c) => c.id), ducats: m.ducats };
+  return { banners: m.banners, cardIds: cards.map((c) => c.id), ducats: m.ducats + cards.reduce((a, c) => a + c.reserve, 0) };
 }
 
 const ownStrength = (s: GameState, role: Role, ctx: StrengthCtx = {}) => strength(s, role, fullCommit(s, role, ctx), ctx).total;
@@ -480,7 +485,7 @@ function side(s: GameState, h: HouseId): Decision {
   const crown = mine > initiatorClaim(s) ? 0.5 : 0;
   const options: [RokoszSide, number][] = [['neutral', value(wins(rebels - king), 0.4, 0)]];
   // A leader on points has no reason to help end the game early.
-  if (lead < 0) options.push(['join', value(wins(rebels + mine - king), 0.45 + crown, -3)]);
+  if (lead < 0) options.push(['join', value(wins(rebels + mine - king), 0.4 + crown, -3)]);
   if (isCourtier(mag(s, h))) options.push(['defend', value(wins(rebels - king - ownStrength(s, h)), 0.1, -1)]);
   options.sort((a, b) => b[1] - a[1]);
   return { kind: 'side', side: options[0][0] };
@@ -526,12 +531,16 @@ function commit(s: GameState, role: Role): Decision {
   const cost = (p: BenefitCard) => Math.max(0, p.esteem) + p.reserve / DUCATS_PER_ESTEEM;
   const cards = m.played.filter((p) => cardBanners(p, ctx) > 0).sort((a, b) => cost(a) / cardBanners(a, ctx) - cost(b) / cardBanners(b, ctx));
   const cardIds: string[] = [];
+  // Committed cards are lost with their reserve anyway, so all of it goes to the quick muster.
+  let reserve = 0;
   for (const p of cards) {
     if (missing <= 0 && cost(p) > 0) break;
     cardIds.push(p.id);
-    missing -= cardBanners(p, ctx) + Math.floor(p.reserve / 3);
+    reserve += p.reserve;
+    missing -= cardBanners(p, ctx);
   }
-  const ducats = Math.min(Math.floor(m.ducats / 3), Math.max(0, missing)) * 3;
+  missing -= Math.floor(reserve / 3);
+  const ducats = reserve + Math.min(Math.floor(m.ducats / 3), Math.max(0, missing)) * 3;
   return { kind: 'commit', commit: { banners: m.banners, cardIds, ducats } };
 }
 
@@ -555,9 +564,11 @@ function muster(s: GameState, role: Role, r: () => number): Decision {
     return { kind: 'muster', buy: Math.max(0, Math.min(Math.max(deficit, ambition), maxMuster(s, 'king', spare))) };
   }
   const m = mag(s, role);
-  // Share the cost of deterring a zamach; a bold magnate who trails prepares a rokosz.
+  // The shield against a zamach protects everybody, so it is bought only when the threat is real:
+  // late in the game and with a king who trails on points and may have nothing to lose.
   const gap = ownStrength(s, 'king') - act.reduce((a, h) => a + openStrength(s, h, 5), 0);
-  const shield = s.sejm >= 2 && gap > 0 ? Math.ceil(gap / act.length) : 0;
+  const threat = s.sejm >= SEJMS - 2 && s.king.track < bestRivalEsteem(s);
+  const shield = threat && gap > 0 ? Math.ceil(gap / act.length) : 0;
   const rebel = rokoszAhead(s) && t.boldness > 0.6 && pointsLead(s, role) < 0 && r() < 0.6;
   const budget = rebel ? m.ducats - 2 : m.ducats - 4;
   const want = rebel ? 6 : shield;

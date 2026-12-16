@@ -233,19 +233,19 @@ function pattern(code: string, c: Omit<BenefitCard, 'id' | 'code' | 'name' | 'co
 }
 
 export const BENEFITS: BenefitCard[] = [
-  ...pattern('O1', { faction: 'foreign', banners: 4, esteem: -2, reserve: 0, committableFromHandInRokosz: 'initiatorsOnly' }, [
+  ...pattern('O1', { faction: 'foreign', banners: 4, esteem: -2, reserve: 0, committableFromHandInRokosz: 'initiatorsOnly', countsAsPlayedWhenCommittedFromHand: true }, [
     ['Huzarzy pruscy', 'prussia', 'Prusy'], ['Korpus posiłkowy', 'russia', 'Rosja'], ['Regimenty saskie', 'saxonyCourt', 'Saksonia'],
   ]),
-  ...pattern('O2', { faction: 'foreign', banners: 3, esteem: -1, reserve: 0, committableFromHandInRokosz: 'initiatorsOnly' }, [
+  ...pattern('O2', { faction: 'foreign', banners: 3, esteem: -1, reserve: 0, committableFromHandInRokosz: 'initiatorsOnly', countsAsPlayedWhenCommittedFromHand: true }, [
     ['Łaska cesarska', 'austria', 'Austria'], ['Kirasjerzy cesarscy', 'austria', 'Austria'], ['Partia francuska', 'france', 'Francja'],
   ]),
-  ...pattern('O3', { faction: 'foreign', banners: 2, esteem: -2, reserve: 4, committableFromHandInRokosz: 'initiatorsOnly' }, [
+  ...pattern('O3', { faction: 'foreign', banners: 2, esteem: -2, reserve: 4, committableFromHandInRokosz: 'initiatorsOnly', countsAsPlayedWhenCommittedFromHand: true }, [
     ['Ruble ambasadora', 'russia', 'Rosja'], ['Pruskie talary', 'prussia', 'Prusy'], ['Dwór drezdeński', 'saxonyCourt', 'Saksonia'],
   ]),
-  ...pattern('O4', { faction: 'foreign', banners: 0, esteem: -1, reserve: 6, committableFromHandInRokosz: 'initiatorsOnly' }, [
+  ...pattern('O4', { faction: 'foreign', banners: 0, esteem: -1, reserve: 6, committableFromHandInRokosz: 'initiatorsOnly', countsAsPlayedWhenCommittedFromHand: true }, [
     ['Złoto Wersalu', 'france', 'Francja'], ['Pensja z Wiednia', 'austria', 'Austria'], ['Saskie subsydia', 'saxonyCourt', 'Saksonia'],
   ]),
-  ...pattern('O5', { faction: 'foreign', banners: 5, esteem: -3, reserve: 0, bannersOnly: 'rokosz', committableFromHandInRokosz: 'initiatorsOnly' }, [
+  ...pattern('O5', { faction: 'foreign', banners: 5, esteem: -3, reserve: 0, bannersOnly: 'rokosz', committableFromHandInRokosz: 'initiatorsOnly', countsAsPlayedWhenCommittedFromHand: true }, [
     ['Gwarancja carowej', 'russia', 'Rosja'], ['Ordy chańskie', 'porte', 'Porta'], ['Interwencja pruska', 'prussia', 'Prusy'],
   ]),
   ...pattern('S1', { faction: 'nobility', banners: 0, esteem: 2, reserve: 0 }, [
@@ -287,8 +287,6 @@ export const KING_UPKEEP_PER = 3;
 export const MAGNATE_UPKEEP_PER = 2;
 /** A rokosz may break out only after these sejms. */
 export const ROKOSZ_SEJMS: readonly number[] = [4, 5];
-/** Esteem magnates who joined a won rokosz add when the defeated places are compared. */
-export const JOINER_BONUS = 2;
 /** Esteem for the magnate who sacrificed the most in a won defence against a zamach. */
 export const DEFENDER_BONUS = 3;
 /** Printed resistance from which a vetoed law counts as an important reform. */

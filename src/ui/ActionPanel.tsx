@@ -11,6 +11,7 @@ import {
   blockedLaw,
   cardBanners,
   committableCards,
+  committedReserve,
   ducatsOf,
   effectiveResistance,
   isCourtier,
@@ -718,7 +719,7 @@ function SideDecision({ s, h, act }: { s: GameState; h: HouseId; act: (d: Decisi
     <div className="decide">
       <p className="help">
         {s.conflict!.initiators.map(roleName).join(' i ')} ogłaszają rokosz. <b>Jeśli wygra</b>, zwycięża najsilniejszy rokoszanin (inicjator dolicza{' '}
-        {poolStrength(s)} z puli). Za nim są według Estymy pozostali rokoszanie i neutralni, przyłączeni z premią +2, a dalej obrońcy króla i król.{' '}
+        {poolStrength(s)} z puli). Za nim są według Estymy pozostali rokoszanie i neutralni (przyłączenie nie daje premii), a dalej obrońcy króla i król.{' '}
         <b>Jeśli przegra</b>, odpadają inicjatorzy, a przyłączeni tracą zaangażowane siły i 2 Estymy.
       </p>
       <p className="help">Gdy się przyłączysz, w pole idą wszystkie Twoje chorągwie jawne ({mag(s, h).banners}) i posłowie. Karty i dukaty dołożysz w tajemnicy.</p>
@@ -747,7 +748,9 @@ function CommitDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
   const [b, setB] = useState(p.banners);
   const [d, setD] = useState(0);
   const [cards, setCards] = useState<string[]>(available.filter((x) => cardBanners(x, ctx) > 0 && x.esteem <= 0).map((x) => x.id));
-  const commit = { banners: b, cardIds: cards, ducats: d };
+  const reserve = isKing ? 0 : committedReserve(mag(s, h), { banners: b, cardIds: cards, ducats: 0 }, ctx);
+  const maxDucats = p.ducats + reserve;
+  const commit = { banners: b, cardIds: cards, ducats: Math.min(d, maxDucats) };
   const st = strength(s, h, commit, ctx);
   return (
     <div className="decide">
@@ -761,7 +764,7 @@ function CommitDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
               ? 'Twoje chorągwie jawne i posłowie walczą automatycznie. Po przegranej zaangażowane karty przepadają, a ich ujemna Estyma zostaje.'
               : isKing
                 ? ''
-                : 'Jako obrońca króla odzyskasz karty, ale bez wydanej z nich rezerwy dukatów.'}
+                : 'Jako obrońca króla odzyskasz karty razem z niewydaną rezerwą dukatów.'}
       </p>
       <div className="commit-grid">
         {!auto && (
@@ -771,8 +774,9 @@ function CommitDecision({ s, h, act }: { s: GameState; h: Role; act: (d: Decisio
           </label>
         )}
         <label>
-          Dukaty na szybki zaciąg (3 = 1): <b>{d}</b> / {p.ducats}
-          <input type="range" min={0} max={p.ducats} step={1} value={d} onChange={(e) => setD(+e.target.value)} />
+          Dukaty na szybki zaciąg (3 = 1): <b>{commit.ducats}</b> / {maxDucats}
+          {reserve > 0 && <small> (najpierw z rezerwy kart: {reserve})</small>}
+          <input type="range" min={0} max={maxDucats} step={1} value={commit.ducats} onChange={(e) => setD(+e.target.value)} />
         </label>
       </div>
       {available.length > 0 && (

@@ -52,6 +52,7 @@ describe('decks match docs/komponenty.json', () => {
         expect(c).toMatchObject({ faction: d.faction, banners: d.banners, esteem: d.esteem, reserve: d.reserve });
         expect(c.bannersOnly ?? null).toBe(d.bannersOnly);
         expect(c.committableFromHandInRokosz ?? false).toBe(d.committableFromHandInRokosz);
+        expect(c.countsAsPlayedWhenCommittedFromHand ?? false).toBe(d.countsAsPlayedWhenCommittedFromHand ?? false);
       }
     }
   });

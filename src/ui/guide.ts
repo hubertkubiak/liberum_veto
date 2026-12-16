@@ -17,13 +17,13 @@ export const TIP = {
     'Stronnik dworu — ma przynajmniej jedno nadanie od króla. Tylko stronnicy dworu mogą bronić króla w rokoszu.',
   grant: 'Im więcej masz nadań, tym niżej jesteś przy remisie z innym magnatem.',
   kingTrack:
-    'Tor absolutyzmu — wynik króla. Rośnie za każdą przyjętą ustawę i o 1 za każdy sejm, który coś uchwalił. Po 6. sejmie musi być WYŻSZY niż najwyższa Estyma magnata.',
+    'Tor absolutyzmu — wynik króla. Rośnie za każdą przyjętą ustawę, a przy 4 graczach także o 1 za każdy sejm, który coś uchwalił. Po 6. sejmie musi być WYŻSZY niż najwyższa Estyma magnata.',
   kingDeputies:
     'Stronnictwo dworskie — posłowie króla zawsze głosują ZA. Rośnie, gdy ustawy upadają, sejm zostaje zerwany albo magnat zablokuje ustawę (oddaje królowi 1 posła). Progi 22 / 28 / 34 dają po 3 chorągwie.',
   kingBanners:
     'Chorągwie królewskie — siła w zamachu i w obronie przed rokoszem. Z nich pochodzą też chorągwie w nadaniach. Żołd po sejmach 2 i 4: 1 d za każde 3. Po ustawie I.3 zaciągiem dojdziesz najwyżej do 12, dopóki nie przejdzie I.4.',
   kingDucats:
-    'Skarb — 4 d dochodu co sejm. Wypłacasz z niego czeki magnatom, którzy poprą wszystkie ustawy na obradach. Czek bez pokrycia = tracisz cały zysk toru z tego sejmu i jeszcze 3 pola.',
+    'Skarb — 4 d dochodu co sejm (6 d przy 4 graczach). Wypłacasz z niego czeki magnatom, którzy poprą wszystkie ustawy na obradach. Czek bez pokrycia = tracisz cały zysk toru z tego sejmu i jeszcze 3 pola.',
   kingGrants:
     'Nadania w ręce — urzędy i dobra do rozdania w ofertach. Co sejm dobierasz 2 i po 1 za każde złote pole toru (co 5), a za każdą przyjętą ustawę jeszcze 1. Talia ma 30 kart i nie jest tasowana ponownie.',
   thresholds:
@@ -76,7 +76,7 @@ export const TIPS: Record<RoleKind, Partial<Record<Phase, string>>> = {
     rokoszDeclare:
       'Rokosz opłaca się, gdy masz silne wojsko, ale przegrywasz na punkty. Wygrana kończy grę i zwycięża najsilniejszy rokoszanin; inicjator dolicza w tym porównaniu siłę z puli. Przegrana: odpadasz. Ktoś inny może ogłosić rokosz razem z Tobą i wtedy obaj ryzykujecie wszystko. Twoi posłowie liczą się mocniej (3 = 1).',
     rokoszSides:
-      'Przyłączenie daje tylko +2 Estymy przy ustalaniu dalszych miejsc, bo wygrać bez siły z puli jest bardzo trudno. Po przegranym rokoszu tracisz zaangażowane siły i 2 Estymy. Obrona króla to zakład: kosztuje 1 Estymy, a po zwycięstwie rokoszan spadasz za neutralnych. Lider punktów zwykle zostaje neutralny albo broni.',
+      'Przyłączenie nie daje premii: po wygranej jesteś liczony razem z neutralnymi według Estymy, a wygrać bez siły z puli jest bardzo trudno. Przyłącz się, gdy zależy Ci na zwycięstwie rokoszu. Po przegranym rokoszu tracisz zaangażowane siły i 2 Estymy. Obrona króla to zakład: kosztuje 1 Estymy, a po zwycięstwie rokoszan spadasz za neutralnych. Lider punktów zwykle zostaje neutralny albo broni.',
     conflictCommit:
       'Inicjator rokoszu stawia wszystko na jedną kartę, bo po przegranej odpada. Przyłączony traci po przegranej to, co dołożył, więc niech dokłada ostrożnie. W obronie przed zamachem chorągwie i posłowie walczą sami, Ty dokładasz karty i dukaty. Karty z ujemną Estymą nic Cię nie kosztują. Kto poświęci najwięcej Estymy i dukatów, po udanej obronie dostaje +3 Estymy.',
   },
@@ -85,7 +85,7 @@ export const TIPS: Record<RoleKind, Partial<Record<Phase, string>>> = {
 export const KING_GUIDE = {
   goal: 'Po 6. sejmie Twoje pole na torze absolutyzmu musi być wyższe niż najwyższa Estyma któregokolwiek magnata (remis wygrywa magnat). Albo — od 3. sejmu — wygrany zamach.',
   how: [
-    'Tor rośnie za przyjęte ustawy (liczba na karcie) i o 1 za każdy sejm, który coś uchwalił.',
+    'Tor rośnie za przyjęte ustawy (liczba na karcie), a przy 4 graczach także o 1 za każdy sejm, który coś uchwalił.',
     'Sam ustaw nie przegłosujesz — Twoi posłowie zawsze głosują ZA, ale magnaci mają ich więcej. Ustawa przechodzi, gdy ZA > PRZECIW + OPÓR.',
     'Głosy kupujesz ofertami: przed każdym magnatem kładziesz nadanie i czek. Magnat dostaje je tylko, jeśli zagłosuje ZA dla wszystkich ustaw na obradach i nikt nie zerwie sejmu.',
   ],

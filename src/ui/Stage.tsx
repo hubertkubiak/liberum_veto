@@ -346,7 +346,6 @@ function GameOver({ s, onNewGame, onExit }: { s: GameState; onNewGame: () => voi
                 </td>
                 <td>
                   <b>{st.eliminated ? '—' : st.score}</b>
-                  {st.bonus && <span data-tip="Premia za przyłączenie się do zwycięskiego rokoszu, liczona tylko przy ustalaniu miejsc."> +{st.bonus}</span>}
                 </td>
                 <td className="breakdown">
                   {st.role === 'king'

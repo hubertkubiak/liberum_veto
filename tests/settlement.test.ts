@@ -21,11 +21,15 @@ describe('settlement', () => {
     expect(s.magnates.potocki!.blockBonusThisEra).toBe(false);
   });
 
-  it('moves the track only when the sejm passed something', () => {
+  it('moves the track by the laws passed, plus 1 for a successful sejm with four players only', () => {
     expect(holdSejm(newGame(), { laws: ['I.1', 'I.2'], against: BLOCK }).king.track).toBe(0);
     const one = holdSejm(newGame(), { laws: ['I.1', 'I.2'], against: { radziwill: [0], potocki: [0], czartoryski: [0] } });
-    expect(one.king.track).toBe(2 + 1);
-    expect(holdSejm(newGame(), { laws: ['I.1', 'I.2'] }).king.track).toBe(4 + 2 + 1);
+    expect(one.king.track).toBe(2);
+    expect(holdSejm(newGame(), { laws: ['I.1', 'I.2'] }).king.track).toBe(4 + 2);
+    const four = newGame(1, 4);
+    const block = Object.fromEntries(four.houses.map((h) => [h, [0, 1]]));
+    expect(holdSejm(four, { laws: ['I.1', 'I.2'], against: block }).king.track).toBe(0);
+    expect(holdSejm(four, { laws: ['I.1', 'I.2'] }).king.track).toBe(4 + 2 + 1);
   });
 
   it('takes granted banners from the king and deputies from the pool', () => {

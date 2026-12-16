@@ -4,8 +4,8 @@ import type { GameState } from '../src/engine/types';
 import { grant, law, newGame, step, until } from './helpers';
 
 /** Moves a fresh game to the start of sejm 2 with everybody's purse reset. */
-function nextIncome(prepare: (s: GameState) => void): { before: GameState; after: GameState } {
-  let s = until(newGame(), 'muster');
+function nextIncome(prepare: (s: GameState) => void, players: 4 | 5 = 5): { before: GameState; after: GameState } {
+  let s = until(newGame(1, players), 'muster');
   s.envoy!.noMuster = undefined;
   s = structuredClone(s);
   s.king.ducats = 10;
@@ -17,8 +17,9 @@ function nextIncome(prepare: (s: GameState) => void): { before: GameState; after
 }
 
 describe('income at the start of a sejm', () => {
-  it('gives the king 4 ducats, plus 2 after I.3', () => {
+  it('gives the king 4 ducats with five players and 6 with four, plus 2 after I.3', () => {
     expect(nextIncome(() => {}).after.king.ducats).toBe(14);
+    expect(nextIncome(() => {}, 4).after.king.ducats).toBe(16);
     expect(nextIncome((s) => s.directives.push(law('I.3'))).after.king.ducats).toBe(16);
   });
 

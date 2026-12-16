@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { standings } from '../src/engine/game';
-import { poolStrength, strength } from '../src/engine/rules';
+import { magnateScore, poolStrength, strength } from '../src/engine/rules';
 import type { Commitment, GameState, HouseId, Phase, Role } from '../src/engine/types';
 import { all, benefit, grant, holdSejm, law, newGame, step, totalDeputies, type Moves } from './helpers';
 
@@ -131,11 +131,11 @@ describe('lost rokosz', () => {
     expect(totalDeputies(g)).toBe(100);
   });
 
-  it('charges those who joined and returns the defender his cards', () => {
+  it('charges those who joined and returns the defender his cards with their reserve', () => {
     const g = lost();
     expect(g.magnates.potocki).toMatchObject({ hand: [{ code: 'O1' }], played: [], ducats: 2, banners: 1, esteemTokens: -2 });
     expect(g.magnates.lubomirski!.esteemTokens).toBe(-1);
-    expect(g.magnates.lubomirski!.played).toMatchObject([{ code: 'M1', reserve: 0 }]);
+    expect(g.magnates.lubomirski!.played).toMatchObject([{ code: 'M1', reserve: 3 }]);
   });
 });
 
@@ -178,32 +178,50 @@ describe('won rokosz', () => {
     expect(shared.standings.map((x) => x.place)).toEqual([1, 1, 3, 3, 5]);
   });
 
-  it('ranks joined and neutral magnates by Esteem, then the defenders, then the king', () => {
+  it('ranks joined and neutral magnates by Esteem alone, then the defenders, then the king', () => {
     const g = won(
       5,
       (s) => {
-        s.magnates.potocki!.esteemTokens = 6;
-        s.magnates.czartoryski!.esteemTokens = 9;
+        s.magnates.potocki!.esteemTokens = 5;
+        s.magnates.czartoryski!.esteemTokens = 6;
         Object.assign(s.magnates.lubomirski!, { esteemTokens: 12, grants: [grant('Kasztelania')] });
       },
       ['lubomirski'],
     );
-    expect(g.result!.standings.map((x) => [x.role, x.score, x.bonus ?? 0])).toEqual([
-      ['radziwill', 3, 0],
-      ['czartoryski', 12, 0],
-      ['potocki', 9, 2],
-      ['lubomirski', 15, 0],
-      ['king', 0, 0],
+    expect(g.result!.standings.map((x) => [x.role, x.score, x.place])).toEqual([
+      ['radziwill', 3, 1],
+      ['czartoryski', 9, 2],
+      ['potocki', 8, 3],
+      ['lubomirski', 15, 4],
+      ['king', 0, 5],
     ]);
   });
 
-  it('takes the reserves spent from committed cards', () => {
+  it('returns committed cards with the reserve that was not spent on the quick muster', () => {
     const s = ready();
     s.king.banners = 0;
     s.magnates.radziwill!.played = [benefit('O4')];
-    const g = rokosz(s, ['radziwill'], [], [], { radziwill: commit(4, ['b-O4-0']) });
+    s.magnates.potocki!.played = [benefit('O4', 1)];
+    s.magnates.potocki!.grants = [grant('Kasztelania')];
+    const g = rokosz(s, ['radziwill'], [], ['potocki'], {
+      radziwill: commit(4, ['b-O4-0'], 3),
+      potocki: commit(0, ['b-O4-1'], 6 + 2),
+    });
     expect(g.conflict!.attackerWon).toBe(true);
-    expect(g.magnates.radziwill!.played).toMatchObject([{ code: 'O4', reserve: 0 }]);
+    expect(g.conflict!.strengths!.potocki).toBe(3 + 2);
+    expect(g.magnates.radziwill).toMatchObject({ ducats: 10, played: [{ code: 'O4', reserve: 3 }] });
+    expect(g.magnates.potocki).toMatchObject({ ducats: 8 - 2, played: [{ code: 'O4', reserve: 0 }] });
+  });
+
+  it('counts a foreign card committed from the hand as played, with its negative Esteem', () => {
+    const s = ready();
+    s.king.banners = 0;
+    s.magnates.radziwill!.hand = [benefit('O1'), benefit('S1')];
+    const before = magnateScore(s.magnates.radziwill!).total;
+    const g = rokosz(s, ['radziwill'], [], [], { radziwill: commit(4, ['b-O1-0']) });
+    expect(g.result!.winners).toEqual(['radziwill']);
+    expect(g.magnates.radziwill).toMatchObject({ hand: [{ code: 'S1' }], played: [{ code: 'O1' }] });
+    expect(magnateScore(g.magnates.radziwill!).total).toBe(before - 2);
   });
 });
 

@@ -103,6 +103,8 @@ export interface BenefitCard {
   bannersOnly?: 'rokosz' | 'zamachDefense';
   /** Foreign courts may back a rokosz straight from the hand of its initiators. */
   committableFromHandInRokosz?: 'initiatorsOnly';
+  /** After the conflict such a card lies among the played ones, with its Esteem. */
+  countsAsPlayedWhenCommittedFromHand?: boolean;
   esteem: number;
   reserve: number;
   art: string;
@@ -258,8 +260,6 @@ export interface BotTraits {
 export interface Standing {
   role: Role;
   score: number;
-  /** Esteem added only to this comparison (magnates who joined a won rokosz). */
-  bonus?: number;
   eliminated: boolean;
   place: number;
 }

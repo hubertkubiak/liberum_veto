@@ -216,8 +216,8 @@ function RulesModal({ s, onClose }: { s: GameState; onClose: () => void }) {
               </p>
               <p>
                 <b>Ustawa przyjęta</b> przesuwa króla na torze, daje mu kartę nadań i działa od następnego sejmu. <b>Upadła</b> daje królowi posła z
-                puli, a każdy, kto głosował przeciw, oddaje mu 1 swojego i raz na epokę bierze +1 Estymy. Sejm, który coś uchwalił, przesuwa króla o
-                jeszcze 1 pole.
+                puli, a każdy, kto głosował przeciw, oddaje mu 1 swojego i raz na epokę bierze +1 Estymy. W grze czteroosobowej sejm, który coś
+                uchwalił, przesuwa króla o jeszcze 1 pole.
               </p>
             </>
           )}
@@ -295,7 +295,7 @@ function EndConditions({ s }: { s: GameState }) {
             <li>
               <b>Rokosz udany</b> → gra kończy się natychmiast, <b>wygrywa rokoszanin z największą siłą</b> w starciu; każdy
               inicjator dolicza w tym porównaniu siłę z puli. Remis rozstrzyga Estyma. Za zwycięzcą są według Estymy pozostali rokoszanie i neutralni
-              (przyłączeni +2), potem obrońcy króla, a król jest ostatni.
+              (przyłączenie nie daje premii), potem obrońcy króla, a król jest ostatni.
             </li>
             <li>
               <b>Rokosz nieudany</b> → gra <b>toczy się dalej</b>, ale <b>odpadają wszyscy inicjatorzy</b>: tracą wszystko, a ich posłowie wracają do
