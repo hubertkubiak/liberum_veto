@@ -1,6 +1,6 @@
 # Liberum Veto — specyfikacja aplikacji
 
-Przeglądarkowa symulacja gry planszowej *Liberum veto* według zasad **v0.4.2**.
+Przeglądarkowa symulacja gry planszowej *Liberum veto* według zasad **v0.4.3**.
 Źródło prawdy: [docs/ZASADY.md](docs/ZASADY.md) (zasady) i [docs/komponenty.json](docs/komponenty.json) (karty).
 Cel: **pokazać grę osobie postronnej** — użytkownik wybiera rolę (król albo jeden z rodów magnackich), pozostałe
 miejsca zajmują boty, a rozgrywka toczy się krok po kroku z czytelną kroniką wydarzeń i atrakcyjną oprawą.
@@ -31,7 +31,7 @@ Brak backendu. Jeśli kiedyś potrzebny będzie tryb sieciowy — silnik da się
 - **Rody:** Radziwiłłowie 10 d / 4 ch (zaciąg 3 d = 2 ch), Potoccy 8 d / 3 ch (+3 głosy przy ustawach wojskowych),
   Czartoryscy 7 d / 1 ch (podgląd jednej cudzej oferty na sejm), Lubomirscy 6 d / 2 ch (weto −2 d).
 - **Przebieg sejmu** (6 sejmów w 3 epokach):
-  1. Dochód króla (4 d + I.3), dochód magnatów z nadań, cło II.2, podskarbiostwo, poselstwo (Morowe powietrze: 2 d albo 1 chorągiew).
+  1. Dochód króla (4 d, przy 4 graczach 6 d; +2 po I.3), dochód magnatów z nadań, cło II.2, podskarbiostwo, poselstwo (Morowe powietrze: 2 d albo 1 chorągiew).
   2. Porządek obrad: ustawy epoki leżą odkryte, król wybiera 2 dowolne nierozpatrzone i kolejność głosowania.
      Laska marszałkowska może zdjąć jedną ustawę.
   3. Draft kart korzyści (pierwszy sejm epoki).
@@ -41,7 +41,7 @@ Brak backendu. Jeśli kiedyś potrzebny będzie tryb sieciowy — silnik da się
   7. Karta korzyści i rozliczenie. Potem rokosz (sejmy 4 i 5) i zamach (od 3. sejmu).
   8. Zaciąg; po sejmach 2 i 4 żołd (magnat 1 d za 2 ch, król 1 d za 3 ch, w górę).
 - **Głosowanie:** `ZA > PRZECIW + OPÓR`. Opór = wydrukowany + poselstwo + KEN + łańcuch, w granicach od 0 do liczby żetonów w puli.
-- **Ustawa przyjęta:** tor, skutek, dyrektywa, 1 karta nadań dla króla. Sejm, który coś uchwalił: tor +1.
+- **Ustawa przyjęta:** tor, skutek, dyrektywa, 1 karta nadań dla króla. Sejm, który coś uchwalił: tor +1, ale tylko przy 4 graczach.
 - **Ustawa upadła:** król +1 poseł z puli; każdy blokujący oddaje królowi 1 posła (raz na sejm) i bierze +1 Estymy (raz na epokę).
   Upadłe i zerwane ustawy wracają między nierozpatrzone; na koniec epoki nierozpatrzone odpadają.
 - **Weto:** 5 d + 2 za każdy sejm zerwany wcześniej w epoce i 3 posłów do puli. +1 Estymy, gdy przeszłaby ustawa z wydrukowanym oporem ≥ 12,
@@ -53,8 +53,11 @@ Brak backendu. Jeśli kiedyś potrzebny będzie tryb sieciowy — silnik da się
   Pozostali przyłączają się (chorągwie jawne i posłowie idą automatycznie), bronią króla (tylko z nadaniem, −1 Estymy) albo są neutralni.
   Karty obcych dworów prosto z ręki angażują tylko inicjatorzy.
   - Wygrana: pierwszy jest rokoszanin z największą siłą, przy czym inicjatorzy doliczają siłę puli. Remis rozstrzyga Estyma, potem miejsce jest wspólne.
-    Dalej przyłączeni (+2 w tym porównaniu) razem z neutralnymi według Estymy, obrońcy króla i król.
-  - Przegrana: odpadają wszyscy inicjatorzy, a przyłączeni tracą zaangażowane siły i 2 Estymy.
+    Dalej przyłączeni razem z neutralnymi według samej Estymy, obrońcy króla i król.
+  - Przegrana: odpadają wszyscy inicjatorzy i dzielą jedno miejsce; gdy odpadną wszyscy magnaci, gra kończy się zwycięstwem króla.
+    Przyłączeni tracą zaangażowane siły i 2 Estymy.
+  - Karty wracają z niewydaną rezerwą; szybki zaciąg bierze dukaty najpierw z rezerw zaangażowanych kart, potem ze skarbca.
+    Karta obcego dworu z ręki inicjatora liczy się po starciu jak zagrana.
 - **Zamach** (od 3. sejmu, raz na grę, także po upadłym rokoszu): kończy grę. Po obronie +3 Estymy dla magnata, który poświęcił najwięcej.
 - **Wynik:** magnat = 3 + znaczniki + Estyma kart i nadań + fundacje (dukaty i rezerwy ÷ 4, w dół); król = tor.
   Remis: magnat przed królem, między magnatami mniej nadań, a potem wspólne miejsce.
@@ -70,20 +73,18 @@ Brak backendu. Jeśli kiedyś potrzebny będzie tryb sieciowy — silnik da się
 1. Negocjacje są deklaratywne: gracze wybierają niewiążące wypowiedzi z listy; boty też blefują.
 2. Skarb króla jest w aplikacji jawny.
 3. Morowe powietrze: kto nie ma ani 2 dukatów, ani chorągwi, płaci tyle, ile ma.
-4. Rezerwa z karty użytej w rokoszu jest wydana: karta wraca do obrońcy króla albo zwycięskiego rokoszanina bez dukatów.
+4. Szybki zaciąg płaci najpierw rezerwami zaangażowanych kart, a dopiero potem skarbcem. Dla gracza to zawsze najkorzystniejsza kolejność.
 5. Poświęcenie w zamachu liczy się bez zaokrąglania; gdy nikt nic nie poświęcił, premii nie ma.
-6. Karta obcego dworu zaangażowana prosto z ręki w wygranym rokoszu nie liczy się do Estymy, bo nie została zagrana.
-   Kilku inicjatorów przegranego rokoszu dzieli jedno miejsce. Gdy odpadną wszyscy magnaci, gra kończy się od razu i wygrywa król.
+6. Na koniec gry nie ma już uproszczenia dotyczącego rokoszu: miejsca inicjatorów i koniec gry bez magnatów opisują zasady 0.4.3.
 7. Na początku epoki tasuje się wszystkie karty korzyści, które nie leżą przed magnatami, także wcześniej odrzucone.
 
 ### Problemy w zasadach do rozwiązania
 
 - **Karty obcych dworów z ręki działają tylko po 5. sejmie.** Magnat ma 2 karty na 2 sejmy epoki i w każdym sejmie jedną zagrywa albo odrzuca,
   więc po rozliczeniu 4. sejmu ręka jest pusta.
-- **Do rokoszu, który na pewno się uda, opłaca się przyłączyć.** Zwycięzcy nic nie tracą, a +2 Estymy przesuwa przed neutralnych.
-  Dlatego na rokosz przypada nadal 1,6 przyłączonego.
-- **Zamach prawie się nie opłaca:** wszyscy magnaci bronią się naraz. Król-bot ogłasza go, gdy jest ostatni, i wszystkie próby przegrał.
-- **Król częściej jest na skraju:** wygrywa w 37% gier, ale w 32% kończy ostatni.
+- **Zamach prawie się nie opłaca:** wszyscy magnaci bronią się naraz. Król-bot ogłasza go, gdy jest ostatni, i wygrywa bardzo rzadko.
+- **Radziwiłłowie wygrywają najrzadziej** (7% przy 4 graczach, 11% przy 5), a Potoccy najczęściej (ok. 35%).
+- **Ostatni sejm przy 5 graczach zrywa się w ponad połowie gier.**
 
 ## 4. Zawartość talii
 
@@ -170,28 +171,34 @@ zakrytą kartę. Pilnuje tego test `tests/bots.test.ts`. Każdy bot ma „charak
   każdą grupę magnatów, szacuje szansę przyjęcia i odejmuje punkty oddane rywalom, zwłaszcza liderowi. Zamach ogłasza przy wysokiej szansie
   albo w ostatnim sejmie, gdy i tak jest ostatni na punkty.
 - **Magnat** porównuje ofertę z wartością karty i premii za blokadę, liczy, jak jego głosy zmieniają szansę ustawy, i nie koronuje króla
-  w pojedynkę. Wetuje, gdy strata rywali jest większa niż koszt, a w ostatnim sejmie liczy, że zrobi to ktoś inny.
-- **Rokosz** ogłasza magnat z silnym wojskiem, który przegrywa na punkty; lider nigdy. Pozostali porównują spodziewane miejsce po każdym wyborze strony.
-- **Obrona przed zamachem:** lider angażuje najwięcej, pozostali tyle, ile potrzeba do bezpiecznej przewagi.
+  w pojedynkę. Wetuje ostrożnie: tylko gdy strata rywali wyraźnie przewyższa koszt, a liczy się z tym, że zerwać mogą inni
+  (zwłaszcza ci, którzy głosowali przeciw przechodzącej ustawie). Tanie weto Lubomirskich nie jest powodem, by go używać.
+- **Rokosz** ogłasza magnat z silnym wojskiem, który przegrywa na punkty; lider nigdy. Pozostali porównują spodziewane miejsce po każdym
+  wyborze strony; przyłączenie nie daje premii, więc ma sens tylko wtedy, gdy podnosi szansę rokoszu.
+- **Obrona przed zamachem:** lider angażuje najwięcej, pozostali tyle, ile potrzeba do bezpiecznej przewagi. Na „tarczę”
+  magnaci zbroją się dopiero od 4. sejmu i tylko wtedy, gdy król przegrywa na punkty.
 
-### Balans (400 gier botów)
+### Balans (400 gier botów na każdą liczbę graczy)
 
-`npm test` wypisuje ten sam raport dla 200 gier. Różnice rzędu 2–4 punktów procentowych mieszczą się w losowości.
+`npm test` wypisuje skrócony raport z 200 gier (na przemian 4 i 5 graczy). Różnice rzędu 2–4 punktów procentowych mieszczą się w losowości.
+W kolumnie v0.4.2 są te same pomiary dla poprzedniej wersji zasad i botów.
 
-| Wskaźnik | v0.4.2 | v0.4.1 | Symulacje „na papierze” |
-|---|---|---|---|
-| Wygrane króla | 37% (wszystkie na punkty) | 23% | ok. 40–60% |
-| Król na ostatnim miejscu | 32% | 20% | |
-| Gry z rokoszem | 8% (33 gry) | 14% | |
-| Udane rokosze | 33 z 33 | ok. 86% | |
-| Rokosz po sejmie | 4.: 14, 5.: 19 | większość po 3. | |
-| Na jeden rokosz: inicjatorzy / przyłączeni / obrońcy króla | 1,3 / 1,6 / 0,2 | 1 / 1,7 / – | |
-| Zamachy ogłoszone / wygrane | 24 / 0 | 0 / 0 | |
-| Ostatni sejm zerwany | 37% | 50% | |
-| Średni tor króla | 12,0 | 11,0 | 8–16 |
-| Przyjęte ustawy na grę | 3,8 | 4,2 | 2–4 z 12 |
+| Wskaźnik | 4 graczy, v0.4.3 | 4 graczy, v0.4.2 | 5 graczy, v0.4.3 | 5 graczy, v0.4.2 |
+|---|---|---|---|---|
+| Wygrane króla | 23% | 21% | 25% | 50% |
+| Król na ostatnim miejscu | 33% | 40% | 33% | 28% |
+| Wygrane Radziwiłłów | 7% | 14% | 11% | 11% |
+| Wygrane Potockich | 34% | 32% | 36% | 18% |
+| Wygrane Czartoryskich | 37% | 40% | 16% | 13% |
+| Wygrane Lubomirskich | 25% | 20% | 12% | 8% |
+| Gry z rokoszem (udane) | 10% (31 z 38) | 10% (34 z 38) | 3% (12 z 13) | 7% (28 z 28) |
+| Zamachy ogłoszone / wygrane | 21 / 2 | 29 / 0 | 11 / 0 | 22 / 0 |
+| Weta na magnata na grę | 0,63 | 0,76 | 0,59 | 0,87 |
+| Ostatni sejm zerwany | 36% | 33% | 53% | 42% |
 
-Król zyskał głównie na swobodnym wyborze ustaw.
+Wygrane rodu liczone są od gier, w których ten ród siedział przy stole (przy 4 graczach jeden ród losowo odpada).
+W obu wariantach razem: średni tor króla 12,7, przyjęte ustawy 4,5 na grę, na jeden rokosz 1,2 inicjatora, 0,6 przyłączonego
+i 0,7 obrońcy króla. Symulacje „na papierze” zakładały 40–60% wygranych króla i tor 8–16.
 
 ## 6. Interfejs
 
