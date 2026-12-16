@@ -251,7 +251,7 @@ function Rulebook() {
         <div>
           <h1>Liberum veto</h1>
           <p>Jeden gracz jest królem i chce wzmocnić władzę. Pozostali to magnaci: razem bronią złotej wolności, ale każdy gra o własne zwycięstwo.</p>
-          <p>4–5 osób · ok. 90–120 min · 6 sejmów w 3 epokach · zasady 0.4.2</p>
+          <p>4–5 osób · ok. 90–120 min · 6 sejmów w 3 epokach · zasady 0.4.3</p>
         </div>
       </header>
       <nav className="toc">
@@ -479,7 +479,7 @@ function Rulebook() {
       <Step n={1} title="Dochód i poselstwo" who="król, potem wszyscy">
         <ol>
           <li>
-            Król bierze z banku <b>4 dukaty</b> (i 2 więcej po ustawie I.3).
+            Król bierze z banku <b>4 dukaty</b>, a w grze czteroosobowej <b>6</b> (i 2 więcej po ustawie I.3).
           </li>
           <li>Każdy magnat bierze z banku 1 dukat za każdą swoją dzierżawę i każde starostwo. Podskarbi bierze 1 dukat ze skarbu króla.</li>
           <li>Po ustawie II.2 każdy magnat płaci królowi 1 dukat.</li>
@@ -700,7 +700,7 @@ function Rulebook() {
             korzyści.
           </li>
           <li>
-            <b>Sejm, który coś uchwalił:</b> król idzie o 1 pole dalej.
+            <b>Sejm, który coś uchwalił:</b> w grze czteroosobowej król idzie o 1 pole dalej.
           </li>
           <li>
             <b>Stronnictwo dworskie.</b> Gdy król pierwszy raz ma co najmniej 22, 28 i 34 posłów, za każdy próg bierze z banku 3 chorągwie. Progi sprawdza się
@@ -833,7 +833,11 @@ function Rulebook() {
           W zamachu i po przegranym rokoszu zaangażowane karty przepadają razem z dodatnią Estymą. <b>Ujemna Estyma zostaje:</b> obcy dwór pamięta, komu
           pomagał.
         </li>
-        <li>Obrońcy króla w rokoszu odzyskują swoje karty zakryte.</li>
+        <li>
+          W rokoszu karty obrońców i zwycięzców wracają do właścicieli z niewydaną rezerwą. Szybki zaciąg bierze dukaty najpierw z rezerw zaangażowanych
+          kart.
+        </li>
+        <li>Karta obcego dworu z ręki inicjatora liczy się po starciu jak zagrana, razem z ujemną Estymą.</li>
       </ul>
       <h3>Szansa atakującego</h3>
       <p className="soft">Różnica = siła atakującego − siła obrońców. Kości rozstrzygają tylko wyrównane starcia.</p>
@@ -890,7 +894,7 @@ function Rulebook() {
         </div>
         <div className="box">
           <h4>Wynik króla</h4>
-          <p>Jego pole na torze absolutyzmu: punkty przyjętych ustaw i 1 za każdy sejm, który coś uchwalił.</p>
+          <p>Jego pole na torze absolutyzmu: punkty przyjętych ustaw, a przy 4 graczach także 1 za każdy sejm, który coś uchwalił.</p>
           <h4>Remisy</h4>
           <p>Król i magnat: wyżej magnat. Dwaj magnaci: wyżej ten z mniejszą liczbą nadań, a potem wspólne miejsce.</p>
         </div>
@@ -906,9 +910,9 @@ function Rulebook() {
       <p className="caption">Tor absolutyzmu. Złote pola co 5 dają królowi 1 nadanie więcej na sejm, a mała liczba to jego siła w starciu.</p>
       <h3>Kolejność miejsc</h3>
       <ul>
-        <li>Król, który przegrał zamach albo został obalony, jest ostatni. Inicjatorzy przegranego rokoszu są za resztą graczy.</li>
+        <li>Król, który przegrał zamach albo został obalony, jest ostatni. Inicjatorzy przegranego rokoszu dzielą miejsce za resztą graczy. Gdy odpadną wszyscy magnaci, wygrywa król.</li>
         <li>
-          Po udanym rokoszu pierwszy jest zwycięzca. Za nim pozostali rokoszanie i neutralni razem, według Estymy (przyłączeni doliczają +2), potem obrońcy króla
+          Po udanym rokoszu pierwszy jest zwycięzca. Za nim pozostali rokoszanie i neutralni razem, według samej Estymy, potem obrońcy króla
           według Estymy, a na końcu król.
         </li>
       </ul>
@@ -917,7 +921,7 @@ function Rulebook() {
       <p className="lead">Czterech graczy: król, Radziwiłłowie (R), Potoccy (P) i Czartoryscy (C). Sejm 1, epoka I.</p>
       <ol>
         <li>
-          <b>Dochód i poselstwo.</b> Król ma 15 + 4 = 19 dukatów. Wypada poselstwo rosyjskie: opór wszystkich ustaw +3.
+          <b>Dochód i poselstwo.</b> Król ma 15 + 6 = 21 dukatów. Wypada poselstwo rosyjskie: opór wszystkich ustaw +3.
         </li>
         <li>
           <b>Porządek obrad.</b> Król wybiera I.3 (opór 6 + 3 = 9), a po niej I.2 (10 + 3 = 13). Obie są wojskowe: Potoccy mają 23 głosy zamiast 20.
@@ -981,7 +985,7 @@ function Rulebook() {
           <tr>
             <td>Król</td>
             <td className="num">15 + 2 + 2 = 19</td>
-            <td className="num">19 − 2 − 4 = 13</td>
+            <td className="num">21 − 2 − 4 = 15</td>
             <td className="num">6 − 2 + 2 = 6</td>
             <td>tor 0</td>
           </tr>
