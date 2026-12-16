@@ -1,4 +1,4 @@
-# Liberum Veto — zasady (wersja 0.4.2, eksport dla aplikacji, 14.12.2026)
+# Liberum Veto — zasady (wersja 0.4.3, eksport dla aplikacji, 14.12.2026)
 
 Ten plik jest źródłem prawdy dla aplikacji. Karty: `docs/komponenty.json`.
 
@@ -30,7 +30,7 @@ Gra ma trzy zasoby: **żetony posłów** (głosy), **dukaty** (pieniądze) i **c
 | Karty rodów | 4 | jawne | zdolność i parametry startowe rodu |
 | Znaczniki Estymy | żetony | ukryte (zakryte stosy) | punkty magnata przy złotej wolności |
 | Tor absolutyzmu | 1 plansza | jawny | punkty króla, bonus w starciu, dodatkowe karty nadań |
-| Karty głosowania | Za, Przeciw, Weto i Brak weta dla każdego magnata (Za i Przeciw służą też do ogłaszania rokoszu) (król głosuje zawsze za) | ukryte | jednoczesne głosowanie i jednoczesna decyzja o wecie |
+| Karty głosowania | Za, Przeciw, Weto i Brak weta dla każdego magnata (Za i Przeciw służą też do ogłaszania rokoszu) (król głosuje zawsze za) | ukryte | głosowanie po kolei nad każdą ustawą (odkrycie naraz); jednoczesne decyzje o wecie i o rokoszu |
 | Kości | 2 × k6 | jawne | rozstrzyganie rokoszu i zamachu |
 
 Żetony z puli (drobna szlachta) leżą na środku stołu i należą do nikogo.
@@ -63,7 +63,7 @@ Król zawsze dostaje 15 żetonów, pula 25, magnaci dzielą resztę.
 
 Każdy sejm ma 8 kroków. Ukryte są oferty króla, głosy do chwili odkrycia i karty korzyści; skutki ofert są jawne.
 
-1. **Poselstwo.** Król bierze z banku 4 dukaty dochodu (królewszczyzny, cła, mennica). Odkryj kartę poselstwa; jej efekt obowiązuje w tym sejmie.
+1. **Poselstwo.** Król bierze z banku 4 dukaty dochodu (królewszczyzny, cła, mennica); w grze czteroosobowej 6 dukatów, bo mniej rodów dzierży królewszczyzny. Odkryj kartę poselstwa; jej efekt obowiązuje w tym sejmie.
 2. **Porządek obrad.** Król wybiera 2 dowolne nierozpatrzone ustawy bieżącej epoki (propozycje od tronu) i ustala kolejność głosowania. Ustawa odrzucona lub zerwana może zostać zaproponowana ponownie w kolejnym sejmie tej epoki. Ustawy z niespełnionym wymaganiem nie można wybrać.
 3. **Draft korzyści.** Tylko w pierwszym sejmie epoki. Każdy magnat dobiera w tajemnicy 3 karty korzyści, zatrzymuje 1, a 2 podaje zakryte w lewo (z pominięciem króla). Z 2 otrzymanych kart zatrzymuje 1, drugą odrzuca zakrytą. Zatrzymane 2 karty magnat trzyma w ręce na 2 sejmy epoki; nikt nie wie, którą z podanych kart zatrzymał sąsiad.
 4. **Oferty króla.** Król dobiera 2 karty nadań, +1 za każde pełne 5 pól na torze absolutyzmu. Przed każdym magnatem kładzie zawsze dwie zakryte karty: nadanie albo „brak nadania” oraz czek (0–10).
@@ -137,9 +137,9 @@ Po starciu każda strona traci połowę zaangażowanych chorągwi jawnych (w gó
 1. Każdy magnat zagrywa zakrytą kartę głosowania: „za” oznacza ogłoszenie rokoszu, „przeciw” jego brak; wszyscy odkrywają naraz. Kto zagrał „za”, jest inicjatorem. Jeśli jest ich kilku, są współinicjatorami i każdy ponosi pełne ryzyko inicjatora (rokosz Zebrzydowskiego miał kilku przywódców). Decyzja zapada po rozliczeniu ofert (krok 7), przed zaciągiem, po 4. albo po 5. sejmie (wcześniej król jest najsłabszy, a gra nie powinna kończyć się w połowie). Jest możliwy **raz na grę** dla całego stołu.
 2. Pozostali magnaci w tajemnicy wybierają: przyłączają się do rokoszu, bronią króla albo pozostają neutralni. Króla mogą bronić tylko stronnicy dworu, czyli magnaci, którzy mają przed sobą co najmniej jedno nadanie królewskie. Każdy obrońca traci 1 Estymy, bo staje po stronie dworu przeciw szlacheckiemu prawu oporu.
 3. Przyłączeni automatycznie angażują swoje chorągwie jawne i posłów: kto się przyłącza, naprawdę idzie w pole. Każdy uczestnik w tajemnicy decyduje, ile jeszcze angażuje (chorągwie, zagrane karty korzyści, szybki zaciąg). Tylko inicjatorzy mogą dodatkowo zaangażować karty obcych dworów prosto z ręki, bez wcześniejszego zagrywania: obce wsparcie może pozostać ukryte aż do wybuchu rokoszu (jak przy Targowicy w 1792 roku). Rokoszanie atakują razem; stroną broniącą są król i wszyscy obrońcy.
-4. Wygrana: król obalony, **wygrywa rokoszanin z największą zaangażowaną siłą**. Do tego porównania każdy inicjator dolicza siłę z puli: szlachta idzie za tym, kto wezwał do rokoszu. Remis rozstrzyga wyższa Estyma (z fundacjami, liczona jak na koniec gry); przy równej Estymie remisujący dzielą pierwsze miejsce. Za nim są pozostali rokoszanie i neutralni razem, według Estymy (przyłączeni rokoszanie doliczają +2), potem obrońcy króla według Estymy, a obalony król jest ostatni. Historycznie neutralni zgłaszali akces do zwycięzców (jak przy Targowicy), a najwięcej tracili czynni stronnicy przegranego dworu.
-5. Przegrana: **inicjator odpada z gry**. Przy kilku współinicjatorach odpadają wszyscy. Posłowie inicjatora wracają do puli, chorągwie zostają rozwiązane, dukaty i karty przepadają. Przyłączeni rokoszanie dostają amnestię i zostają w grze, ale tracą wszystko, co zaangażowali (karty korzyści razem z dodatnią Estymą, wydane dukaty, połowę zaangażowanych chorągwi jawnych), i dostają −2 Estymy. Historycznie konsekwencje ponosił przywódca rokoszu, a jego stronnicy zwykle dostawali przebaczenie.
-6. Zaangażowane karty korzyści odkrywa się. Karty obrońców wracają potem zakryte; karty przyłączonych rokoszan po przegranej przepadają.
+4. Wygrana: król obalony, **wygrywa rokoszanin z największą zaangażowaną siłą**. Do tego porównania każdy inicjator dolicza siłę z puli: szlachta idzie za tym, kto wezwał do rokoszu. Remis rozstrzyga wyższa Estyma (z fundacjami, liczona jak na koniec gry); przy równej Estymie remisujący dzielą pierwsze miejsce. Za nim są pozostali rokoszanie i neutralni razem, według Estymy, potem obrońcy króla według Estymy, a obalony król jest ostatni. Przyłączenie się nie daje premii: opłaca się tylko wtedy, gdy komuś zależy na zwycięstwie rokoszu. Historycznie neutralni zgłaszali akces do zwycięzców (jak przy Targowicy), a najwięcej tracili czynni stronnicy przegranego dworu.
+5. Przegrana: **inicjator odpada z gry**. Przy kilku współinicjatorach odpadają wszyscy i dzielą jedno miejsce. Jeśli odpadną wszyscy magnaci, gra kończy się od razu i wygrywa król. Posłowie inicjatora wracają do puli, chorągwie zostają rozwiązane, dukaty i karty przepadają. Przyłączeni rokoszanie dostają amnestię i zostają w grze, ale tracą wszystko, co zaangażowali (karty korzyści razem z dodatnią Estymą, wydane dukaty, połowę zaangażowanych chorągwi jawnych), i dostają −2 Estymy. Historycznie konsekwencje ponosił przywódca rokoszu, a jego stronnicy zwykle dostawali przebaczenie.
+6. Zaangażowane karty korzyści odkrywa się. Po starciu wracają do właścicieli razem z niewydaną rezerwą dukatów; przepadają tylko dukaty wydane na szybki zaciąg. Karty obrońców wracają zakryte; karty przyłączonych rokoszan po przegranej przepadają. Karta obcego dworu zaangażowana przez inicjatora prosto z ręki liczy się odtąd jak zagrana, razem ze swoją Estymą, także ujemną: obce wsparcie daje władzę, ale kosztuje reputację (Targowica).
 
 **Zamach** (król przeciw magnatom)
 
@@ -159,13 +159,13 @@ Gra kończy się udanym rokoszem, każdym zamachem albo po 6. sejmie. Sprawdza s
 | 2 | Udany rokosz | rokoszanin z największą zaangażowaną siłą (inicjatorzy doliczają siłę z puli; remis: Estyma) | natychmiast |
 | 3 | Po 6. sejmie → złota wolność | król albo magnat | pozycja króla na torze absolutyzmu porównana z najwyższą Estymą magnata |
 
-**Punkty króla:** to pozycja na torze absolutyzmu. Znacznik idzie naprzód o punkty każdej przyjętej ustawy i o 1 pole za każdy sejm, na którym przeszła co najmniej jedna ustawa (w rozliczeniu). Sejm, który nic nie uchwalił, nie wzmacnia władzy króla.
+**Punkty króla:** to pozycja na torze absolutyzmu. Znacznik idzie naprzód o punkty każdej przyjętej ustawy, a w grze czteroosobowej także o 1 pole za każdy sejm, na którym przeszła co najmniej jedna ustawa (w rozliczeniu). W grze pięcioosobowej tej premii nie ma: przy większej liczbie rodów sukces sejmu przypisuje się koalicji magnatów, która go poparła. Sejm, który nic nie uchwalił, nie wzmacnia władzy króla.
 
 **Estyma magnata:** odkryte znaczniki Estymy. Zagrane karty korzyści mają wpływ na Estymę (obce dwory zwykle ujemny, szlachta dodatni). Na koniec gry każdy magnat zamienia niewydane dukaty (ze skarbca i z rezerwy zagranych kart korzyści) na Estymę przez fundacje: 4 dukaty = 1 Estymy. Remis między magnatami wygrywa ten, kto ma przed sobą mniej nadań królewskich (mniej związany z dworem); jeśli i to nie rozstrzyga, magnaci dzielą miejsce. Przy remisie króla z magnatem wyżej jest magnat (obrońca wolności).
 
 Inicjator przegranego rokoszu odpada z gry i nie bierze udziału w podliczeniu.
 
-**Miejsca:** po zakończeniu gry gracze są układani według wyniku: tor króla i Estyma magnatów (z fundacjami) na jednej skali. Król, który przegrał zamach, zajmuje ostatnie miejsce. Inicjator przegranego rokoszu zajmuje miejsce za wszystkimi pozostałymi graczami (poza takim królem). Po wygranym rokoszu pierwszy jest zwycięski rokoszanin, za nim pozostali rokoszanie i neutralni według Estymy (przyłączeni rokoszanie +2 Estymy), potem obrońcy króla według Estymy, a obalony król jest ostatni.
+**Miejsca:** po zakończeniu gry gracze są układani według wyniku: tor króla i Estyma magnatów (z fundacjami) na jednej skali. Król, który przegrał zamach, zajmuje ostatnie miejsce. Inicjatorzy przegranego rokoszu zajmują wspólnie jedno miejsce za wszystkimi pozostałymi graczami (poza takim królem). Po wygranym rokoszu pierwszy jest zwycięski rokoszanin, za nim pozostali rokoszanie i neutralni według Estymy, potem obrońcy króla według Estymy, a obalony król jest ostatni.
 
 ## Pytania otwarte (nie implementować)
 
@@ -336,11 +336,11 @@ W dotychczasowych symulacjach poselstwa wpływały na opór i zaciąg, ale żadn
 
 | Kod | Grupa | Chorągwie | Estyma | Dukaty | Warunek |
 | --- | --- | --- | --- | --- | --- |
-| O1 | Obcy dwór | 4 | -2 | 0 | Inicjator rokoszu może zaangażować kartę prosto z ręki. |
-| O2 | Obcy dwór | 3 | -1 | 0 | Inicjator rokoszu może zaangażować kartę prosto z ręki. |
-| O3 | Obcy dwór | 2 | -2 | 4 | Inicjator rokoszu może zaangażować kartę prosto z ręki. |
-| O4 | Obcy dwór | 0 | -1 | 6 | Inicjator rokoszu może zaangażować kartę prosto z ręki. |
-| O5 | Obcy dwór | 5 | -3 | 0 | Chorągwie działają tylko w rokoszu. Inicjator rokoszu może zaangażować kartę prosto z ręki. |
+| O1 | Obcy dwór | 4 | -2 | 0 | Inicjator rokoszu może zaangażować kartę prosto z ręki (liczy się wtedy jak zagrana). |
+| O2 | Obcy dwór | 3 | -1 | 0 | Inicjator rokoszu może zaangażować kartę prosto z ręki (liczy się wtedy jak zagrana). |
+| O3 | Obcy dwór | 2 | -2 | 4 | Inicjator rokoszu może zaangażować kartę prosto z ręki (liczy się wtedy jak zagrana). |
+| O4 | Obcy dwór | 0 | -1 | 6 | Inicjator rokoszu może zaangażować kartę prosto z ręki (liczy się wtedy jak zagrana). |
+| O5 | Obcy dwór | 5 | -3 | 0 | Chorągwie działają tylko w rokoszu. Inicjator rokoszu może zaangażować kartę prosto z ręki (liczy się wtedy jak zagrana). |
 | S1 | Szlachta | 0 | 2 | 0 |  |
 | S2 | Szlachta | 1 | 1 | 0 |  |
 | S3 | Szlachta | 2 | 1 | 0 | Chorągwie działają tylko w obronie przed zamachem. |

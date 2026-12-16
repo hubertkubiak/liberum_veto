@@ -258,3 +258,30 @@ Teraz rokoszanie są według siły przed wszystkimi, a pozostali za nimi. To pow
 - Zwycięzca: inicjator z 15 siły i pulą 4 wygrywa z przyłączonym z 18. Przyłączony z 20 wygrywa.
 - Po wygranym rokoszu neutralny z Estymą 12 jest przed przyłączonym z 9 (9 + 2 = 11), a obrońca z Estymą 15 jest za nimi oboma.
 - Pomiar 200 (najlepiej 400) gier: odsetek rokoszy (było 14%, z czego 86% udanych), sejm, po którym wybuchają, liczba przyłączonych, ile razy wystąpił zamach i ile zamachów wygrał król, wygrane króla, odsetek ostatnich sejmów zerwanych (było 44%). Wyniki wpisz do `SPEC.md`.
+
+## Etap 8. Zmiany zasad 0.4.2 → 0.4.3
+
+Zasady (sprawdź z `ZASADY.md`):
+
+1. **Dochód króla przy 4 graczach: 6 dukatów** na sejm zamiast 4 (`kingIncome` w `src/engine/rules.ts`; `setup.king.incomePerSejm` = `{"4": 6, "5": 4}`).
+2. **Premia +1 na torze za udany sejm tylko przy 4 graczach.** Przy 5 graczach tor rośnie wyłącznie o punkty przyjętych ustaw (`moveTrack(1)` w rozliczeniu, `src/engine/game.ts`; `setup.king.trackPerSuccessfulSejm` = `{"4": 1, "5": 0}`).
+3. **Bez premii +2 dla przyłączonych** po wygranym rokoszu: przyłączeni i neutralni są liczeni razem według samej Estymy (`JOINER_BONUS` i `bonus` w `standings`, `src/engine/game.ts`; usuń stałą z `data.ts`).
+4. **Przegrany rokosz:** współinicjatorzy dzielą jedno miejsce; gdy odpadną wszyscy magnaci, gra kończy się od razu i wygrywa król (to było już uproszczeniem nr 6 w `SPEC.md`, teraz jest zasadą: przenieś do zasad i usuń z uproszczeń).
+5. **Karta obcego dworu zaangażowana przez inicjatora prosto z ręki liczy się jak zagrana**: po starciu trafia do zagranych kart właściciela razem ze swoją Estymą, także ujemną (usuwa uproszczenie nr 6, pierwsze zdanie). Klucz `countsAsPlayedWhenCommittedFromHand` przy kartach obcych dworów.
+6. **Rezerwa dukatów kart zaangażowanych w rokosz:** przepadają tylko dukaty wydane na szybki zaciąg; karty wracają do właścicieli z niewydaną rezerwą (usuwa uproszczenie nr 4; dziś `p.reserve = 0` dla wszystkich zaangażowanych kart, `src/engine/game.ts` ok. l. 969). Wyjątki bez zmian: karty przyłączonych po przegranym rokoszu przepadają, a w zamachu zaangażowane karty i dukaty przepadają.
+
+Boty (`src/ai/bots.ts`), żeby lepiej grały jak ludzie:
+
+7. **Ostrożniejsze weto dla wszystkich magnatów.** W symulacjach magnat, który wetuje częściej, wygrywa rzadziej (0 wet: 21%, 1: 19%, 2: 14,5%, 3+: 9%), a ponad połowa wet jest zgłaszana przez kilku naraz. Podnieś próg w `veto()` (np. `need += 1`) i uwzględnij, że przy zerwaniu inni też mogą wetować. Lubomirscy (tańsze weto) nie powinni wetować tylko dlatego, że jest tanie.
+8. **Wspólna obrona przed zamachem bez płacenia za innych.** W `muster()` każdy magnat dokupuje chorągwie „na tarczę” (`shield`), choć korzystają z niej wszyscy; Radziwiłłowie robią to najtaniej i tracą na tym najwięcej. Kupuj na tarczę tylko wtedy, gdy zamach realnie grozi (np. król ostatni lub blisko końca gry), a nie z góry od 2. sejmu.
+9. Przy przyłączaniu do rokoszu (`side()`): bez premii +2 wartość przyłączenia po wygranej jest taka jak neutralności (`0.4 + crown` zamiast `0.45 + crown`); przyłączenie ma sens, gdy podnosi szansę rokoszu.
+
+Kryteria:
+
+- Test: przy 4 graczach król dostaje 6 dukatów w kroku poselstwa, przy 5 graczach 4.
+- Test: przy 5 graczach udany sejm przesuwa tor tylko o punkty ustaw; przy 4 graczach także o +1.
+- Test: po wygranym rokoszu przyłączony z Estymą 8 jest za neutralnym z Estymą 9.
+- Test: dwóch inicjatorów przegranego rokoszu ma to samo miejsce; jeśli rokosz ogłosili wszyscy magnaci i przegrali, wygrywa król.
+- Test: karta obcego dworu z ręki inicjatora wygranego rokoszu zmienia jego Estymę jak zagrana.
+- Test: karta z rezerwą 6, z której wydano 3 na szybki zaciąg, wraca z rezerwą 3.
+- Na koniec 400 gier botów i aktualizacja tabeli balansu w `SPEC.md`, osobno dla 4 i 5 graczy (wygrane i ostatnie miejsca króla, wygrane każdego rodu, rokosz, zamach, średnie weta na magnata na grę).

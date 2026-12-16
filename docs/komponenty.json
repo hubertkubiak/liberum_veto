@@ -1,5 +1,5 @@
 {
-  "version": "0.4.2",
+  "version": "0.4.3",
   "note": "Źródło prawdy dla zasad: docs/ZASADY.md. Pola 'effects'/'immediate'/'directive' to proponowane klucze dla silnika; teksty to brzmienie kart.",
   "setup": {
     "totalDeputies": 100,
@@ -24,7 +24,14 @@
         9,
         10
       ],
-      "incomePerSejm": 4
+      "incomePerSejm": {
+        "4": 6,
+        "5": 4
+      },
+      "trackPerSuccessfulSejm": {
+        "4": 1,
+        "5": 0
+      }
     },
     "magnateDeputies": {
       "4": 20,
@@ -93,14 +100,16 @@
       ],
       "placementsAfterWin": [
         "winner",
-        "other rebels and neutrals by esteem (joiners +2)",
+        "other rebels and neutrals by esteem (no bonus for joiners)",
         "king's defenders by esteem",
         "deposed king"
       ],
       "onLoss": {
-        "initiators": "all eliminated",
+        "initiators": "all eliminated; co-initiators share one place; if every magnate is eliminated the game ends and the king wins",
         "joiners": "lose committed cards (positive esteem), spent ducats, half of committed open banners; -2 esteem"
-      }
+      },
+      "committedCards": "revealed; after the conflict they return to their owners with their unspent ducat reserve (only ducats spent on quick muster are lost); defenders' cards return face down; joiners' cards are lost if the rokosz fails",
+      "handForeignCardCountsAsPlayed": true
     }
   },
   "houses": [
@@ -560,7 +569,7 @@
         "removeLawFromAgendaOncePerSejm": true,
         "office": true
       },
-      "text": "Raz na sejm, po porządku obrad, zdejmuje jedną ustawę z obrad: wraca na wierzch stosu epoki, a w 2. sejmie epoki odpada."
+      "text": "Raz na sejm, po porządku obrad, zdejmuje jedną ustawę z obrad: wraca ona między nierozpatrzone ustawy epoki, a w 2. sejmie epoki odpada."
     },
     {
       "name": "Podskarbiostwo",
@@ -665,7 +674,8 @@
       "esteem": -2,
       "reserve": 0,
       "bannersOnly": null,
-      "committableFromHandInRokosz": "initiatorsOnly"
+      "committableFromHandInRokosz": "initiatorsOnly",
+      "countsAsPlayedWhenCommittedFromHand": true
     },
     {
       "code": "O2",
@@ -675,7 +685,8 @@
       "esteem": -1,
       "reserve": 0,
       "bannersOnly": null,
-      "committableFromHandInRokosz": "initiatorsOnly"
+      "committableFromHandInRokosz": "initiatorsOnly",
+      "countsAsPlayedWhenCommittedFromHand": true
     },
     {
       "code": "O3",
@@ -685,7 +696,8 @@
       "esteem": -2,
       "reserve": 4,
       "bannersOnly": null,
-      "committableFromHandInRokosz": "initiatorsOnly"
+      "committableFromHandInRokosz": "initiatorsOnly",
+      "countsAsPlayedWhenCommittedFromHand": true
     },
     {
       "code": "O4",
@@ -695,7 +707,8 @@
       "esteem": -1,
       "reserve": 6,
       "bannersOnly": null,
-      "committableFromHandInRokosz": "initiatorsOnly"
+      "committableFromHandInRokosz": "initiatorsOnly",
+      "countsAsPlayedWhenCommittedFromHand": true
     },
     {
       "code": "O5",
@@ -705,7 +718,8 @@
       "esteem": -3,
       "reserve": 0,
       "bannersOnly": "rokosz",
-      "committableFromHandInRokosz": "initiatorsOnly"
+      "committableFromHandInRokosz": "initiatorsOnly",
+      "countsAsPlayedWhenCommittedFromHand": true
     },
     {
       "code": "S1",
