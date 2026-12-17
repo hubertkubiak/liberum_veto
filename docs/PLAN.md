@@ -285,3 +285,26 @@ Kryteria:
 - Test: karta obcego dworu z ręki inicjatora wygranego rokoszu zmienia jego Estymę jak zagrana.
 - Test: karta z rezerwą 6, z której wydano 3 na szybki zaciąg, wraca z rezerwą 3.
 - Na koniec 400 gier botów i aktualizacja tabeli balansu w `SPEC.md`, osobno dla 4 i 5 graczy (wygrane i ostatnie miejsca króla, wygrane każdego rodu, rokosz, zamach, średnie weta na magnata na grę).
+
+## Etap 9. Błąd bota króla: faworyzowanie rodów według kolejności przy stole
+
+Bot króla w `kingOffers()` (`src/ai/bots.ts`) ma dwa błędy zależne od kolejności rodów w `HOUSE_ORDER`:
+
+1. **Lider przy remisie.** `leader` to pierwszy ród po sortowaniu według `guessEsteem`. Na początku gry wszyscy mają tyle samo, więc „liderem” zostają Radziwiłłowie (pierwsi w `HOUSE_ORDER`), a przy 4 graczach bez nich Potoccy. Król płaci liderowi mniej i dostaje on gorsze nadania. W 1. sejmie Radziwiłłowie dostawali średnio 0,9 dukata czeku, pozostali 5–9.
+   Poprawka: lider tylko wtedy, gdy jest przed drugim ściśle; przy remisie na górze `leader = undefined`.
+2. **Kolejność przydziału ofert.** `order` układa adresatów zawsze w tej samej kolejności, więc pierwszy z nich bierze najlepsze nadanie i najwyższy czek. Poprawka: tasuj kolejność w obu grupach (adresaci i pozostali) za pomocą `r()`.
+
+```ts
+const ranked = [...act].sort((a, b) => guessEsteem(mag(s, b)) - guessEsteem(mag(s, a)));
+const leader = ranked.length > 1 && guessEsteem(mag(s, ranked[0]!)) === guessEsteem(mag(s, ranked[1]!)) ? undefined : ranked[0];
+// …
+const shuffle = (xs: HouseId[]) => xs.map((h) => [r(), h] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+const order = [...shuffle(targets), ...shuffle(act.filter((h) => !targets.includes(h)))];
+```
+
+Sprawdź też inne miejsca, gdzie remis rozstrzyga kolejność rodów (`sort(...)[0]` po wartościach, które mogą być równe).
+
+Kryteria:
+
+- Test: w 1. sejmie (wszyscy magnaci równi) średni czek dla każdego rodu w 40 grach różni się od średniej najwyżej o 50%.
+- 400 gier botów i aktualizacja tabeli balansu w `SPEC.md`. Wynik próbny po poprawce (150 gier na każdą liczbę graczy): przy 4 graczach król 25%, rody 21–27%; przy 5 graczach król 27%, rody 15–24%.
