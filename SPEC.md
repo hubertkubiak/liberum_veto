@@ -83,7 +83,7 @@ Brak backendu. Jeśli kiedyś potrzebny będzie tryb sieciowy — silnik da się
 - **Karty obcych dworów z ręki działają tylko po 5. sejmie.** Magnat ma 2 karty na 2 sejmy epoki i w każdym sejmie jedną zagrywa albo odrzuca,
   więc po rozliczeniu 4. sejmu ręka jest pusta.
 - **Zamach prawie się nie opłaca:** wszyscy magnaci bronią się naraz. Król-bot ogłasza go, gdy jest ostatni, i wygrywa bardzo rzadko.
-- **Radziwiłłowie wygrywają najrzadziej** (7% przy 4 graczach, 11% przy 5), a Potoccy najczęściej (ok. 35%).
+- **Lubomirscy przy 5 graczach wygrywają najrzadziej** (15%, pozostałe rody 19–22%).
 - **Ostatni sejm przy 5 graczach zrywa się w ponad połowie gier.**
 
 ## 4. Zawartość talii
@@ -181,24 +181,27 @@ zakrytą kartę. Pilnuje tego test `tests/bots.test.ts`. Każdy bot ma „charak
 ### Balans (400 gier botów na każdą liczbę graczy)
 
 `npm test` wypisuje skrócony raport z 200 gier (na przemian 4 i 5 graczy). Różnice rzędu 2–4 punktów procentowych mieszczą się w losowości.
-W kolumnie v0.4.2 są te same pomiary dla poprzedniej wersji zasad i botów.
+Kolumny „przed” to zasady 0.4.3 przed poprawką etapu 9: bot króla uznawał wtedy przy remisie Estymy za lidera ród siedzący
+najbliżej króla i płacił mu najmniej, a pierwszy ród w kolejności zawsze dostawał najlepszą ofertę.
 
-| Wskaźnik | 4 graczy, v0.4.3 | 4 graczy, v0.4.2 | 5 graczy, v0.4.3 | 5 graczy, v0.4.2 |
+| Wskaźnik | 4 graczy | 4 graczy, przed | 5 graczy | 5 graczy, przed |
 |---|---|---|---|---|
-| Wygrane króla | 23% | 21% | 25% | 50% |
-| Król na ostatnim miejscu | 33% | 40% | 33% | 28% |
-| Wygrane Radziwiłłów | 7% | 14% | 11% | 11% |
-| Wygrane Potockich | 34% | 32% | 36% | 18% |
-| Wygrane Czartoryskich | 37% | 40% | 16% | 13% |
-| Wygrane Lubomirskich | 25% | 20% | 12% | 8% |
-| Gry z rokoszem (udane) | 10% (31 z 38) | 10% (34 z 38) | 3% (12 z 13) | 7% (28 z 28) |
-| Zamachy ogłoszone / wygrane | 21 / 2 | 29 / 0 | 11 / 0 | 22 / 0 |
-| Weta na magnata na grę | 0,63 | 0,76 | 0,59 | 0,87 |
-| Ostatni sejm zerwany | 36% | 33% | 53% | 42% |
+| Wygrane króla | 23% | 23% | 24% | 25% |
+| Król na ostatnim miejscu | 35% | 33% | 36% | 33% |
+| Wygrane Radziwiłłów | 28% | 7% | 22% | 11% |
+| Wygrane Potockich | 21% | 34% | 19% | 36% |
+| Wygrane Czartoryskich | 30% | 37% | 21% | 16% |
+| Wygrane Lubomirskich | 24% | 25% | 15% | 12% |
+| Gry z rokoszem (udane) | 13% (48 z 51) | 10% (31 z 38) | 4% (17 z 17) | 3% (12 z 13) |
+| Na jeden rokosz: inicjatorzy / przyłączeni / obrońcy króla | 1,1 / 1,0 / 0,4 | | 1,1 / 0,2 / 0,5 | |
+| Zamachy ogłoszone / wygrane | 14 / 3 | 21 / 2 | 16 / 0 | 11 / 0 |
+| Weta na magnata na grę | 0,50 | 0,63 | 0,56 | 0,59 |
+| Ostatni sejm zerwany | 34% | 36% | 55% | 53% |
+| Średni tor króla | 14,0 | | 11,8 | |
+| Przyjęte ustawy na grę | 4,4 | | 4,8 | |
 
 Wygrane rodu liczone są od gier, w których ten ród siedział przy stole (przy 4 graczach jeden ród losowo odpada).
-W obu wariantach razem: średni tor króla 12,7, przyjęte ustawy 4,5 na grę, na jeden rokosz 1,2 inicjatora, 0,6 przyłączonego
-i 0,7 obrońcy króla. Symulacje „na papierze” zakładały 40–60% wygranych króla i tor 8–16.
+Symulacje „na papierze” zakładały 40–60% wygranych króla i tor 8–16.
 
 ## 6. Interfejs
 
