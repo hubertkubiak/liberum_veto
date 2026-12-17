@@ -186,14 +186,19 @@ function acceptChance(m: MagnateState, value: number): number {
 function kingOffers(s: GameState, r: () => number): Decision {
   const act = activeHouses(s);
   const left = SEJMS - s.sejm;
-  const leader = [...act].sort((a, b) => guessEsteem(mag(s, b)) - guessEsteem(mag(s, a)))[0];
+  // A leader only when strictly ahead: with equal Esteem no house may be singled out by its seat.
+  const ranked = [...act].sort((a, b) => guessEsteem(mag(s, b)) - guessEsteem(mag(s, a)));
+  const tied = ranked.length > 1 && guessEsteem(mag(s, ranked[0])) === guessEsteem(mag(s, ranked[1]));
+  const leader = tied ? undefined : ranked[0];
+  // Offers are handed out in a random order, so the first house does not always get the best grant and check.
+  const shuffled = (xs: HouseId[]) => xs.map((h) => [r(), h] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   // Some offers always come back, so the whole treasury can be on the table; checks stay covered.
   const purse = s.king.ducats;
 
   let best = { score: -Infinity, offers: {} as Record<string, { grantId: string | null; check: number }> };
   for (let mask = 1; mask < 1 << act.length; mask++) {
     const targets = act.filter((_, i) => mask & (1 << i));
-    const order = [...targets, ...act.filter((h) => !targets.includes(h))];
+    const order = [...shuffled(targets), ...shuffled(act.filter((h) => !targets.includes(h)))];
     const grants = [...s.king.grantHand];
     const used = new Set<number>();
     let banners = s.king.banners;

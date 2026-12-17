@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { botDecide } from '../src/ai/bots';
 import { BENEFITS } from '../src/engine/data';
 import { advance, createGame, submit } from '../src/engine/game';
+import { until } from './helpers';
 import type { GameState, Role } from '../src/engine/types';
 
 /** Copy of the game with everything `viewer` cannot see replaced: rivals' cards, ducats and offers. */
@@ -34,4 +35,15 @@ describe('bots', () => {
       }
     }
   }, 60_000);
+
+  it('does not favour houses by their seat when everybody is equal', () => {
+    const checks: Record<string, number[]> = {};
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = until(createGame({ players: 5, human: null, seed }), 'negotiation');
+      for (const h of s.houses) (checks[h] ??= []).push(s.offers[h]!.check);
+    }
+    const avg = Object.values(checks).map((xs) => xs.reduce((a, x) => a + x, 0) / xs.length);
+    const mean = avg.reduce((a, x) => a + x, 0) / avg.length;
+    for (const a of avg) expect(Math.abs(a - mean)).toBeLessThanOrEqual(mean * 0.5);
+  });
 });
