@@ -1,6 +1,6 @@
 # Liberum Veto — specyfikacja aplikacji
 
-Przeglądarkowa symulacja gry planszowej *Liberum veto* według zasad **v0.4.3**.
+Przeglądarkowa symulacja gry planszowej *Liberum veto* według zasad **v0.4.4**.
 Źródło prawdy: [docs/ZASADY.md](docs/ZASADY.md) (zasady) i [docs/komponenty.json](docs/komponenty.json) (karty).
 Cel: **pokazać grę osobie postronnej** — użytkownik wybiera rolę (król albo jeden z rodów magnackich), pozostałe
 miejsca zajmują boty, a rozgrywka toczy się krok po kroku z czytelną kroniką wydarzeń i atrakcyjną oprawą.
@@ -33,6 +33,7 @@ Brak backendu. Jeśli kiedyś potrzebny będzie tryb sieciowy — silnik da się
 - **Przebieg sejmu** (6 sejmów w 3 epokach):
   1. Dochód króla (4 d, przy 4 graczach 6 d; +2 po I.3), dochód magnatów z nadań, cło II.2, podskarbiostwo, poselstwo (Morowe powietrze: 2 d albo 1 chorągiew).
   2. Porządek obrad: ustawy epoki leżą odkryte, król wybiera 2 dowolne nierozpatrzone i kolejność głosowania.
+     Najwyżej jedna z nich może być ustawą powracającą (upadłą albo zerwaną w tej epoce), chyba że nowych już nie ma.
      Laska marszałkowska może zdjąć jedną ustawę.
   3. Draft kart korzyści (pierwszy sejm epoki).
   4. Oferty: nadanie albo „brak nadania” i czek. Suma chorągwi w nadaniach nie przekracza chorągwi króla.
@@ -40,7 +41,7 @@ Brak backendu. Jeśli kiedyś potrzebny będzie tryb sieciowy — silnik da się
   6. Głosowanie po kolei nad każdą ustawą, wynik po każdej; remis rozstrzyga pieczęć kanclerska. Potem jednoczesna decyzja o wecie.
   7. Karta korzyści i rozliczenie. Potem rokosz (sejmy 4 i 5) i zamach (od 3. sejmu).
   8. Zaciąg; po sejmach 2 i 4 żołd (magnat 1 d za 2 ch, król 1 d za 3 ch, w górę).
-- **Głosowanie:** `ZA > PRZECIW + OPÓR`. Opór = wydrukowany + poselstwo + KEN + łańcuch, w granicach od 0 do liczby żetonów w puli.
+- **Głosowanie:** `ZA > PRZECIW + OPÓR`. Opór = wydrukowany + poselstwo + KEN + łańcuchy (sumują się), w granicach od 0 do liczby żetonów w puli.
 - **Ustawa przyjęta:** tor, skutek, dyrektywa, 1 karta nadań dla króla. Sejm, który coś uchwalił: tor +1, ale tylko przy 4 graczach.
 - **Ustawa upadła:** król +1 poseł z puli; każdy blokujący oddaje królowi 1 posła (raz na sejm) i bierze +1 Estymy (raz na epokę).
   Upadłe i zerwane ustawy wracają między nierozpatrzone; na koniec epoki nierozpatrzone odpadają.
@@ -75,22 +76,21 @@ Brak backendu. Jeśli kiedyś potrzebny będzie tryb sieciowy — silnik da się
 3. Morowe powietrze: kto nie ma ani 2 dukatów, ani chorągwi, płaci tyle, ile ma.
 4. Szybki zaciąg płaci najpierw rezerwami zaangażowanych kart, a dopiero potem skarbcem. Dla gracza to zawsze najkorzystniejsza kolejność.
 5. Poświęcenie w zamachu liczy się bez zaokrąglania; gdy nikt nic nie poświęcił, premii nie ma.
-6. Na koniec gry nie ma już uproszczenia dotyczącego rokoszu: miejsca inicjatorów i koniec gry bez magnatów opisują zasady 0.4.3.
-7. Na początku epoki tasuje się wszystkie karty korzyści, które nie leżą przed magnatami, także wcześniej odrzucone.
+6. Na początku epoki tasuje się wszystkie karty korzyści, które nie leżą przed magnatami, także wcześniej odrzucone.
 
 ### Problemy w zasadach do rozwiązania
 
 - **Karty obcych dworów z ręki działają tylko po 5. sejmie.** Magnat ma 2 karty na 2 sejmy epoki i w każdym sejmie jedną zagrywa albo odrzuca,
   więc po rozliczeniu 4. sejmu ręka jest pusta.
 - **Zamach prawie się nie opłaca:** wszyscy magnaci bronią się naraz. Król-bot ogłasza go, gdy jest ostatni, i wygrywa bardzo rzadko.
-- **Lubomirscy przy 5 graczach wygrywają najrzadziej** (15%, pozostałe rody 19–22%).
-- **Ostatni sejm przy 5 graczach zrywa się w ponad połowie gier.**
+- **Przy 5 graczach król wygrywa w 44% gier**, a przy 4 w 28%.
+- **I.3 i I.5 przechodzą prawie zawsze, a Elekcja, Zniesienie liberum veto i Dziedziczność tronu prawie nigdy** nie trafiają na obrady.
 
 ## 4. Zawartość talii
 
 Test `tests/decks.test.ts` pilnuje zgodności `src/engine/data.ts` z `docs/komponenty.json`.
 
-### Ustawy (17, w kolejności numerów)
+### Ustawy (16, w kolejności numerów)
 
 Typy: W — wojskowa, S — skarbowa, U — ustrojowa.
 
@@ -103,16 +103,15 @@ Typy: W — wojskowa, S — skarbowa, U — ustrojowa.
 | I.5 | Pogłówne generalne | S | 7 | +2 | Każdy magnat płaci do skarbu króla 1 dukat za każde pełne 10 posłów | — | — |
 | II.1 | Komisje Skarbu i Wojska | U | 9 | +3 | Każdy magnat z tytułem wojskowym (buławą) oddaje królowi 1 chorągiew | Zdolności buław przestają działać | — |
 | II.2 | Cło generalne | S | 8 | +2 | — | Na początku każdego sejmu każdy magnat płaci 1 dukat do skarbu króla | — |
-| II.3 | Szkoła Rycerska | W | 3 | +1 | — | Król ma +2 siły w zamachu i w obronie przed rokoszem | — |
+| II.3 | Szkoła Rycerska | W | 3 | +2 | — | Król ma +2 siły w zamachu i w obronie przed rokoszem | — |
 | II.4 | Reforma monetarna | S | 4 | +2 | Król bierze z banku 4 dukaty | — | — |
 | II.5 | Komisja Edukacji Narodowej | U | 6 | +2 | — | Opór wszystkich kolejnych ustaw −2 | — |
 | II.6 | Rada Nieustająca | U | 7 | +3 | — | Król dobiera 1 dodatkową kartę nadań na każdy sejm | — |
 | III.1 | Aukcja wojska do 100 tysięcy | W | 8 | +4 | Król bierze z banku 5 chorągwi | — | −3 po II.1 |
 | III.2 | Ofiara dziesiątego grosza | S | 10 | +3 | Każdy magnat płaci do skarbu króla 1 dukat za każde pełne 5 posłów | — | −3 po II.2 |
 | III.3 | Prawo o sejmikach | U | 9 | +3 | Każdy magnat oddaje do puli 1/4 swoich posłów (w dół) | — | — |
-| III.4 | Prawo o miastach | U | 6 | +2 | — | Upadła ustawa daje królowi 2 posłów z puli zamiast 1 | — |
 | III.5 | Zniesienie liberum veto | U | 14 | +5 | — | Weto znika: sejmu nie można już zerwać | −4 po III.3 |
-| III.6 | Dziedziczność tronu | U | 16 | +5 | — | Król ma +4 siły w zamachu i w obronie przed rokoszem | −4 po I.1; wymaga III.5 |
+| III.6 | Dziedziczność tronu | U | 16 | +5 | — | Król ma +4 siły w zamachu i w obronie przed rokoszem | −4 po I.1, −4 po III.5 |
 
 ### Poselstwa (8, w grze 6)
 
@@ -166,7 +165,8 @@ Typy: W — wojskowa, S — skarbowa, U — ustrojowa.
 Boty znają swój stan i tylko jawne informacje o rywalach: znaczniki, nadania, chorągwie, posłów i średnio +0,5 Estymy za każdą
 zakrytą kartę. Pilnuje tego test `tests/bots.test.ts`. Każdy bot ma „charakter” (chciwość, odwaga, prawdomówność).
 
-- **Król** wybiera parę ustaw według toru, szansy przejścia i tego, co otworzą później (łańcuchy, III.5 → III.6, zniesienie weta).
+- **Król** wybiera parę ustaw według toru, szansy przejścia i tego, co otworzą później (łańcuchy, zniesienie weta)
+  i pieniądze, jakie da (dukaty dla skarbu i podatki magnatów; 4 d = 1 punkt). Ustawy powracającej po upadku proponuje najwyżej jedną.
   Unika ważnych reform (opór ≥ 12), gdy weto jest tanie; przy „Wojnie na granicy” chroni się ustawą wojskową. Przy ofertach sprawdza
   każdą grupę magnatów, szacuje szansę przyjęcia i odejmuje punkty oddane rywalom, zwłaszcza liderowi. Zamach ogłasza przy wysokiej szansie
   albo w ostatnim sejmie, gdy i tak jest ostatni na punkty.
@@ -178,30 +178,44 @@ zakrytą kartę. Pilnuje tego test `tests/bots.test.ts`. Każdy bot ma „charak
 - **Obrona przed zamachem:** lider angażuje najwięcej, pozostali tyle, ile potrzeba do bezpiecznej przewagi. Na „tarczę”
   magnaci zbroją się dopiero od 4. sejmu i tylko wtedy, gdy król przegrywa na punkty.
 
-### Balans (400 gier botów na każdą liczbę graczy)
+### Balans (200 gier botów na każdą liczbę graczy)
 
-`npm test` wypisuje skrócony raport z 200 gier (na przemian 4 i 5 graczy). Różnice rzędu 2–4 punktów procentowych mieszczą się w losowości.
-Kolumny „przed” to zasady 0.4.3 przed poprawką etapu 9: bot króla uznawał wtedy przy remisie Estymy za lidera ród siedzący
-najbliżej króla i płacił mu najmniej, a pierwszy ród w kolejności zawsze dostawał najlepszą ofertę.
+`npm test` wypisuje skrócony raport z 200 gier (na przemian 4 i 5 graczy). Różnice rzędu 3–5 punktów procentowych mieszczą się w losowości.
+Kolumny „0.4.3” to pomiar z 400 gier na każdą liczbę graczy po poprawce bota króla z etapu 9.
 
-| Wskaźnik | 4 graczy | 4 graczy, przed | 5 graczy | 5 graczy, przed |
+| Wskaźnik | 4 graczy | 4 graczy, 0.4.3 | 5 graczy | 5 graczy, 0.4.3 |
 |---|---|---|---|---|
-| Wygrane króla | 23% | 23% | 24% | 25% |
-| Król na ostatnim miejscu | 35% | 33% | 36% | 33% |
-| Wygrane Radziwiłłów | 28% | 7% | 22% | 11% |
-| Wygrane Potockich | 21% | 34% | 19% | 36% |
-| Wygrane Czartoryskich | 30% | 37% | 21% | 16% |
-| Wygrane Lubomirskich | 24% | 25% | 15% | 12% |
-| Gry z rokoszem (udane) | 13% (48 z 51) | 10% (31 z 38) | 4% (17 z 17) | 3% (12 z 13) |
-| Na jeden rokosz: inicjatorzy / przyłączeni / obrońcy króla | 1,1 / 1,0 / 0,4 | | 1,1 / 0,2 / 0,5 | |
-| Zamachy ogłoszone / wygrane | 14 / 3 | 21 / 2 | 16 / 0 | 11 / 0 |
-| Weta na magnata na grę | 0,50 | 0,63 | 0,56 | 0,59 |
-| Ostatni sejm zerwany | 34% | 36% | 55% | 53% |
-| Średni tor króla | 14,0 | | 11,8 | |
-| Przyjęte ustawy na grę | 4,4 | | 4,8 | |
+| Wygrane króla | 28% | 23% | 44% | 24% |
+| Król na ostatnim miejscu | 32% | 35% | 20% | 36% |
+| Wygrane Radziwiłłów | 34% | 28% | 12% | 22% |
+| Wygrane Potockich | 22% | 21% | 18% | 19% |
+| Wygrane Czartoryskich | 18% | 30% | 14% | 21% |
+| Wygrane Lubomirskich | 22% | 24% | 13% | 15% |
+| Gry z rokoszem | 18% | 13% | 4% | 4% |
+| Zamachy ogłoszone / wygrane | 3 / 0 | 14 / 3 | 1 / 0 | 16 / 0 |
+| Weta na magnata na grę | 0,57 | 0,50 | 0,57 | 0,56 |
+| Ostatni sejm zerwany | 34% | 34% | 42% | 55% |
+| Średni tor króla | 14,6 | 14,0 | 13,5 | 11,8 |
+| Przyjęte ustawy na grę | 5,1 | 4,4 | 5,6 | 4,8 |
 
 Wygrane rodu liczone są od gier, w których ten ród siedział przy stole (przy 4 graczach jeden ród losowo odpada).
-Symulacje „na papierze” zakładały 40–60% wygranych króla i tor 8–16.
+Symulacje „na papierze” zakładały 40–60% wygranych króla i tor 8–16. Król zyskał głównie na tym, że bot wycenia teraz pieniądze
+z ustaw skarbowych.
+
+#### Ustawy w 400 grach (oba warianty razem)
+
+Na obrady trafia średnio 4,0 różnych ustaw w epoce I, 3,4 w epoce II i 2,8 w epoce III.
+
+| Ustawa | Na obradach | Przyjęta | Ustawa | Na obradach | Przyjęta |
+|---|---|---|---|---|---|
+| I.1 Elekcja vivente rege | 16% | 6% | II.4 Reforma monetarna | 53% | 32% |
+| I.2 Wojska saskie | 84% | 12% | II.5 Komisja Edukacji | 18% | 10% |
+| I.3 Stały komput | 100% | 100% | II.6 Rada Nieustająca | 45% | 20% |
+| I.4 Aukcja wojska | 100% | 19% | III.1 Aukcja do 100 tysięcy | 91% | 20% |
+| I.5 Pogłówne | 100% | 97% | III.2 Dziesiąty grosz | 91% | 37% |
+| II.1 Komisje Skarbu i Wojska | 100% | 32% | III.3 Prawo o sejmikach | 64% | 28% |
+| II.2 Cło generalne | 100% | 90% | III.5 Zniesienie liberum veto | 16% | 2% |
+| II.3 Szkoła Rycerska | 25% | 22% | III.6 Dziedziczność tronu | 15% | 9% |
 
 ## 6. Interfejs
 

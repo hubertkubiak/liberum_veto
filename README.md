@@ -10,7 +10,7 @@ Pozostałe miejsca przy stole zajmują boty.
 [![Zagraj online](https://img.shields.io/badge/▶_Zagraj_online-8b1a2b?style=for-the-badge)](https://hubertkubiak.github.io/liberum_veto/)
 
 [![Deploy](https://github.com/hubertkubiak/liberum_veto/actions/workflows/deploy.yml/badge.svg)](https://github.com/hubertkubiak/liberum_veto/actions/workflows/deploy.yml)
-![Zasady](https://img.shields.io/badge/zasady-v0.4.3-d4a52a)
+![Zasady](https://img.shields.io/badge/zasady-v0.4.4-d4a52a)
 
 ![React](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript_7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
@@ -96,6 +96,6 @@ Każdy push na `main` buduje stronę i publikuje ją na GitHub Pages.
 ## Dokumentacja
 
 - 📕 [Instrukcja do druku (PDF)](Liberum%20veto%20%E2%80%93%20instrukcja.pdf): 11 stron z przykładami i listą wszystkich kart
-- 📜 [Zasady gry](docs/ZASADY.md) w wersji 0.4.3, źródło prawdy dla aplikacji
+- 📜 [Zasady gry](docs/ZASADY.md) w wersji 0.4.4, źródło prawdy dla aplikacji
 - 🃏 [Dane wszystkich kart](docs/komponenty.json)
 - 🛠️ [Specyfikacja aplikacji](SPEC.md): uproszczenia, boty, balans i otwarte problemy w zasadach
