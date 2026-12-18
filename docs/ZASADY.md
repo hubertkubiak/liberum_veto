@@ -1,4 +1,4 @@
-# Liberum Veto — zasady (wersja 0.4.3, eksport dla aplikacji, 14.12.2026)
+# Liberum Veto — zasady (wersja 0.4.4, eksport dla aplikacji, 14.12.2026)
 
 Ten plik jest źródłem prawdy dla aplikacji. Karty: `docs/komponenty.json`.
 
@@ -64,7 +64,7 @@ Król zawsze dostaje 15 żetonów, pula 25, magnaci dzielą resztę.
 Każdy sejm ma 8 kroków. Ukryte są oferty króla, głosy do chwili odkrycia i karty korzyści; skutki ofert są jawne.
 
 1. **Poselstwo.** Król bierze z banku 4 dukaty dochodu (królewszczyzny, cła, mennica); w grze czteroosobowej 6 dukatów, bo mniej rodów dzierży królewszczyzny. Odkryj kartę poselstwa; jej efekt obowiązuje w tym sejmie.
-2. **Porządek obrad.** Król wybiera 2 dowolne nierozpatrzone ustawy bieżącej epoki (propozycje od tronu) i ustala kolejność głosowania. Ustawa odrzucona lub zerwana może zostać zaproponowana ponownie w kolejnym sejmie tej epoki. Ustawy z niespełnionym wymaganiem nie można wybrać.
+2. **Porządek obrad.** Król wybiera 2 dowolne nierozpatrzone ustawy bieżącej epoki (propozycje od tronu) i ustala kolejność głosowania. Ustawa odrzucona lub zerwana wraca między nierozpatrzone, ale w drugim sejmie epoki król może zaproponować ponownie najwyżej jedną taką ustawę; druga musi być nowa, chyba że nowych już nie ma.
 3. **Draft korzyści.** Tylko w pierwszym sejmie epoki. Każdy magnat dobiera w tajemnicy 3 karty korzyści, zatrzymuje 1, a 2 podaje zakryte w lewo (z pominięciem króla). Z 2 otrzymanych kart zatrzymuje 1, drugą odrzuca zakrytą. Zatrzymane 2 karty magnat trzyma w ręce na 2 sejmy epoki; nikt nie wie, którą z podanych kart zatrzymał sąsiad.
 4. **Oferty króla.** Król dobiera 2 karty nadań, +1 za każde pełne 5 pól na torze absolutyzmu. Przed każdym magnatem kładzie zawsze dwie zakryte karty: nadanie albo „brak nadania” oraz czek (0–10).
    - Nadanie daje posłów, chorągwie, stały dochód i/lub tytuł ze zdolnością; jednorazowe pieniądze idą wyłącznie przez czeki.
@@ -176,16 +176,15 @@ Inicjator przegranego rokoszu odpada z gry i nie bierze udziału w podliczeniu.
 
 ## Ustawy króla
 
-17 ustaw w trzech epokach, ułożonych chronologicznie. Każda daje królowi punkty, a wiele zmienia zasoby lub zasady do końca gry.
+16 ustaw w trzech epokach, ułożonych chronologicznie. Każda daje królowi punkty, a wiele zmienia zasoby lub zasady do końca gry.
 
 ### Jak ustawy trafiają na obrady
 
 Ustawy bieżącej epoki leżą odkryte obok planszy; wszyscy je widzą.
 
 1. W kroku „Porządek obrad” król wybiera 2 dowolne nierozpatrzone ustawy bieżącej epoki (propozycje od tronu) i ustala kolejność głosowania.
-2. Ustawy z twardym wymaganiem nie można wybrać, dopóki wymaganie nie jest spełnione.
-3. Odrzucona lub zerwana ustawa wraca między nierozpatrzone i może zostać zaproponowana ponownie w kolejnym sejmie tej epoki.
-4. Na koniec epoki nierozpatrzone ustawy odpadają z gry.
+2. Odrzucona lub zerwana ustawa wraca między nierozpatrzone. W drugim sejmie epoki król może zaproponować ponownie najwyżej jedną taką ustawę; druga ustawa w porządku obrad musi być nowa, chyba że nowych już nie ma. Upór dworu przy jednej sztandarowej reformie był regułą (aukcję wojska zgłaszano przez dziesięciolecia), ale resztę obrad wypełniały nowe sprawy.
+3. Na koniec epoki nierozpatrzone ustawy odpadają z gry.
 
 **Typy:** W — wojskowa (dotyczy zdolności Potockich), S — skarbowa, U — ustrojowa.
 
@@ -219,7 +218,7 @@ Król buduje instytucje: skarb, szkoły, organ wykonawczy. Opór jest niższy, a
 | --- | --- | --- | --- | --- | --- | --- |
 | II.1 | Komisje Skarbu i Wojska | U | 9 | 3 | każdy magnat z tytułem wojskowym oddaje królowi 1 chorągiew | zdolności tytułów wojskowych (buław) przestają działać |
 | II.2 | Cło generalne | S | 8 | 2 | brak | na początku każdego sejmu każdy magnat płaci 1 dukat do skarbu króla |
-| II.3 | Szkoła Rycerska | W | 3 | 1 | brak | król ma +2 siły w zamachu i w obronie przed rokoszem (wyszkoleni oficerowie) |
+| II.3 | Szkoła Rycerska | W | 3 | 2 | brak | król ma +2 siły w zamachu i w obronie przed rokoszem (wyszkoleni oficerowie) |
 | II.4 | Reforma monetarna | S | 4 | 2 | król bierze 4 dukaty z banku | brak |
 | II.5 | Komisja Edukacji Narodowej | U | 6 | 2 | brak | opór wszystkich kolejnych ustaw −2 |
 | II.6 | Rada Nieustająca | U | 7 | 3 | brak | król dobiera 1 dodatkową kartę nadań na każdy sejm |
@@ -242,20 +241,18 @@ Stawka jest najwyższa: ustawy mogą znieść weto i uczynić tron dziedzicznym.
 | III.1 | Aukcja wojska do 100 tysięcy | W | 8 | 4 | król bierze 5 chorągwi z banku | brak |
 | III.2 | Ofiara dziesiątego grosza | S | 10 | 3 | każdy magnat płaci do skarbu króla 1 dukat za każde pełne 5 posłów | brak |
 | III.3 | Prawo o sejmikach | U | 9 | 3 | każdy magnat oddaje do puli 1/4 swoich posłów (w dół) | brak |
-| III.4 | Prawo o miastach | U | 6 | 2 | brak | upadła ustawa daje królowi 2 posłów z puli zamiast 1 |
 | III.5 | Zniesienie liberum veto | U | 14 | 5 | brak | weto znika: sejmu nie można już zerwać |
 | III.6 | Dziedziczność tronu | U | 16 | 5 | brak | król ma +4 siły w zamachu i w obronie przed rokoszem |
 
-**Wymaganie twarde:** III.6 można wybrać tylko po przyjęciu III.5.
+**Dziedziczność tronu** można wybrać od początku epoki, ale bez wcześniejszych reform jest bardzo trudna: tanieje po przyjęciu I.1 i po przyjęciu III.5 (łańcuchy ustaw niżej).
 
 **Tło historyczne:**
 
 1. **Aukcja wojska** — Sejm Wielki uchwalił w 1788 roku powiększenie armii do 100 tys.
 2. **Ofiara dziesiątego grosza** — podatek z 1789 roku od dochodów szlachty i duchowieństwa na wojsko.
 3. **Prawo o sejmikach** — ustawa z marca 1791 roku odebrała głos szlachcie nieposesjonatom, czyli zależnej od magnatów klienteli.
-4. **Prawo o miastach** — ustawa z kwietnia 1791 roku dała mieszczanom m.in. prawo nabywania ziemi i reprezentację w sejmie.
-5. **Zniesienie liberum veto** — Ustawa Rządowa z 3 maja 1791 roku.
-6. **Dziedziczność tronu** — ta sama Ustawa Rządowa wprowadziła tron dziedziczny. W grze to cel dynastyczny króla, choć historycznie tron miał przejść na dynastię saską.
+4. **Zniesienie liberum veto** — Ustawa Rządowa z 3 maja 1791 roku.
+5. **Dziedziczność tronu** — ta sama Ustawa Rządowa wprowadziła tron dziedziczny. W grze to cel dynastyczny króla, choć historycznie tron miał przejść na dynastię saską.
 
 ### Łańcuchy ustaw i balans
 
@@ -267,11 +264,11 @@ Wcześniejsze reformy ułatwiają późniejsze, więc magnaci mogą przerwać ł
 | III.1 Aukcja do 100 tysięcy | II.1 Komisje Skarbu i Wojska | −3 |
 | III.2 Ofiara dziesiątego grosza | II.2 Cło generalne | −3 |
 | III.5 Zniesienie liberum veto | III.3 Prawo o sejmikach | −4 |
-| III.6 Dziedziczność tronu | I.1 Elekcja vivente rege | −4 (wymaga też III.5) |
+| III.6 Dziedziczność tronu | I.1 Elekcja vivente rege lub III.5 Zniesienie liberum veto | −4 za każdą z nich |
 
 **Uwagi do testów:**
 
-- Na obrady trafia 12 z 17 ustaw, więc król nie zbierze wszystkich punktów. Typowy wynik przy 5–6 przyjętych ustawach to 12–16 punktów plus 1 za każdy sejm, na którym coś uchwalono.
+- Na obrady trafia 12 z 16 ustaw, więc król nie zbierze wszystkich punktów. Typowy wynik przy 5–6 przyjętych ustawach to 12–16 punktów, a w grze czteroosobowej dodatkowo 1 za każdy sejm, na którym coś uchwalono.
 - Komisja Edukacji Narodowej (−2 oporu na stałe) i Rada Nieustająca (dodatkowa karta nadań) są tanie, a działają długo. Mogą być zbyt mocne.
 - Komisje Skarbu i Wojska uderzają głównie w magnata z buławą, więc dają królowi sposób na ukaranie sojusznika, który go zdradził.
 - Prawo o sejmikach przenosi posłów magnatów do puli. Pula ma wtedy więcej żetonów, ale głosuje najwyżej wartością oporu, więc to osłabia magnatów, a nie wzmacnia szlachty.

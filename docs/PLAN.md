@@ -308,3 +308,21 @@ Kryteria:
 
 - Test: w 1. sejmie (wszyscy magnaci równi) średni czek dla każdego rodu w 40 grach różni się od średniej najwyżej o 50%.
 - 400 gier botów i aktualizacja tabeli balansu w `SPEC.md`. Wynik próbny po poprawce (150 gier na każdą liczbę graczy): przy 4 graczach król 25%, rody 21–27%; przy 5 graczach król 27%, rody 15–24%.
+
+## Etap 10. Zmiany zasad 0.4.3 → 0.4.4: ustawy
+
+Zasady (sprawdź z `ZASADY.md`):
+
+1. **Najwyżej jedna powracająca ustawa.** Ustawa odrzucona w głosowaniu albo z zerwanego sejmu wraca między nierozpatrzone (`returnLaws`), ale w drugim sejmie epoki król może zaproponować najwyżej jedną taką ustawę; druga musi być nowa, chyba że nowych już nie ma. Ustawa zdjęta laską marszałkowską nie liczy się jako powracająca. Zapamiętuj w stanie, które ustawy wróciły w tej epoce (np. `returningLawIds`, czyszczone na koniec epoki), pilnuj zasady w `resolveAgenda` i w UI wyboru porządku obrad (przy drugiej powracającej ustawie przycisk nieaktywny z podpowiedzią).
+2. **II.3 Szkoła Rycerska: tor 2** zamiast 1.
+3. **III.4 Prawo o miastach usunięta z gry.** Epoka III ma 5 ustaw.
+4. **III.6 Dziedziczność tronu bez wymogu III.5.** Opór −4 po przyjęciu I.1 i osobno −4 po przyjęciu III.5 (sumują się). W `komponenty.json` pole `chain` jest teraz zawsze listą (`[{ifPassed, resistance}, …]`); w kodzie `LawCard.chain` jako tablica, `effectiveResistance` sumuje wszystkie spełnione. Pole `requires` zostaje w typach, ale żadna ustawa go nie używa.
+
+Bot króla (`kingAgenda` w `src/ai/bots.ts`): wyceniaj także pieniądze i posłów, nie tylko tor i wojsko. Dukaty liczone jako Estyma (4 dukaty = 1): `immediate.kingDucats`, `directive.kingIncomePerSejm × pozostałe sejmy`, `directive.magnatesPayKingPerSejm × liczba magnatów × pozostałe sejmy`, `immediate.magnatesPayKingPerFullDeputies` (około 3 dukaty od magnata); odejmuj koszt `esteemForAgainstVoters` (około 0,25 × liczba magnatów). Pilnuj zasady z punktu 1 przy wyborze pary ustaw.
+
+Kryteria:
+
+- Test: w drugim sejmie epoki porządek obrad z dwiema powracającymi ustawami jest odrzucany (silnik bierze pierwszą powracającą i najlepszą nową); z jedną powracającą i jedną nową przechodzi; gdy nowych nie ma, dwie powracające są dozwolone.
+- Test: ustawa zdjęta laską nie liczy się jako powracająca.
+- Test: III.6 można wybrać bez III.5; po I.1 i III.5 jej opór to 8.
+- 400 gier botów (po 200 na 4 i 5 graczy) i tabela w `SPEC.md`: wygrane króla i rodów, a także odsetek gier, w których każda ustawa trafiła na obrady i została przyjęta. Wynik próbny (300 gier): różnych ustaw na obradach w epokach I/II/III średnio 4,0 / 3,5 / 2,6; król 29% (4 graczy) i 41% (5 graczy) przy bocie, który wycenia pieniądze.

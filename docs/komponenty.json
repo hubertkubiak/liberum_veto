@@ -1,5 +1,5 @@
 {
-  "version": "0.4.3",
+  "version": "0.4.4",
   "note": "Źródło prawdy dla zasad: docs/ZASADY.md. Pola 'effects'/'immediate'/'directive' to proponowane klucze dla silnika; teksty to brzmienie kart.",
   "setup": {
     "totalDeputies": 100,
@@ -73,7 +73,7 @@
     "lawsPerSejm": 2,
     "sejms": 6,
     "eras": 3,
-    "lawAgenda": "king picks any 2 unconsidered laws of the current era (requirements apply) and sets the voting order; a failed or broken law may be proposed again in the same era; unconsidered laws are discarded at era end",
+    "lawAgenda": "king picks any 2 unconsidered laws of the current era and sets the voting order; a failed or broken law returns among the unconsidered ones, but in the 2nd sejm of an era at most one returning law may be proposed (the other must be new unless no new law is left); a law taken off the agenda by the marshal's staff does not count as returning; unconsidered laws are discarded at era end",
     "rokosz": {
       "afterSejms": [
         4,
@@ -232,10 +232,12 @@
       "directive": {
         "removeKingMusterCap": true
       },
-      "chain": {
-        "ifPassed": "I.3",
-        "resistance": -3
-      },
+      "chain": [
+        {
+          "ifPassed": "I.3",
+          "resistance": -3
+        }
+      ],
       "requires": null,
       "immediateText": "Król bierze z banku 3 chorągwie.",
       "directiveText": "Znosi limit chorągwi króla z ustawy I.3.",
@@ -303,7 +305,7 @@
       "name": "Szkoła Rycerska",
       "type": "military",
       "resistance": 3,
-      "track": 1,
+      "track": 2,
       "immediate": {},
       "directive": {
         "kingConflictStrength": 2
@@ -376,10 +378,12 @@
         "kingBanners": 5
       },
       "directive": {},
-      "chain": {
-        "ifPassed": "II.1",
-        "resistance": -3
-      },
+      "chain": [
+        {
+          "ifPassed": "II.1",
+          "resistance": -3
+        }
+      ],
       "requires": null,
       "immediateText": "Król bierze z banku 5 chorągwi.",
       "directiveText": "Brak.",
@@ -399,10 +403,12 @@
         }
       },
       "directive": {},
-      "chain": {
-        "ifPassed": "II.2",
-        "resistance": -3
-      },
+      "chain": [
+        {
+          "ifPassed": "II.2",
+          "resistance": -3
+        }
+      ],
       "requires": null,
       "immediateText": "Każdy magnat płaci do skarbu króla 1 dukat za każde pełne 5 posłów.",
       "directiveText": "Brak.",
@@ -429,23 +435,6 @@
       "history": "Odebranie głosu klienteli magnackiej, 1791."
     },
     {
-      "code": "III.4",
-      "era": 3,
-      "name": "Prawo o miastach",
-      "type": "constitutional",
-      "resistance": 6,
-      "track": 2,
-      "immediate": {},
-      "directive": {
-        "failedLawDeputies": 2
-      },
-      "chain": null,
-      "requires": null,
-      "immediateText": "Brak.",
-      "directiveText": "Upadła ustawa daje królowi 2 posłów z puli zamiast 1.",
-      "history": "Ustawa z kwietnia 1791."
-    },
-    {
       "code": "III.5",
       "era": 3,
       "name": "Zniesienie liberum veto",
@@ -456,10 +445,12 @@
       "directive": {
         "vetoAbolished": true
       },
-      "chain": {
-        "ifPassed": "III.3",
-        "resistance": -4
-      },
+      "chain": [
+        {
+          "ifPassed": "III.3",
+          "resistance": -4
+        }
+      ],
       "requires": null,
       "immediateText": "Brak.",
       "directiveText": "Weto znika: sejmu nie można już zerwać.",
@@ -476,11 +467,17 @@
       "directive": {
         "kingConflictStrength": 4
       },
-      "chain": {
-        "ifPassed": "I.1",
-        "resistance": -4
-      },
-      "requires": "III.5",
+      "chain": [
+        {
+          "ifPassed": "I.1",
+          "resistance": -4
+        },
+        {
+          "ifPassed": "III.5",
+          "resistance": -4
+        }
+      ],
+      "requires": null,
       "immediateText": "Brak.",
       "directiveText": "Król ma +4 siły w zamachu i w obronie przed rokoszem.",
       "history": "Ustawa Rządowa, 3 maja 1791."
