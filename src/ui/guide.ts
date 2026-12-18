@@ -44,7 +44,7 @@ export type RoleKind = 'king' | 'magnate';
 export const TIPS: Record<RoleKind, Partial<Record<Phase, string>>> = {
   king: {
     agenda:
-      'Ustawy z wysokim torem dają dużo punktów, ale z wysokim oporem trudno je przegłosować. Pod każdą kartą widzisz, ilu posłów magnatów musisz przekupić. Masz na epokę 2 sejmy, więc niewybrana ustawa może poczekać na drugi. Przyjęta działa od następnego sejmu, więc łańcuchy planuj z wyprzedzeniem: III.3 obniża opór III.5, a III.5 otwiera III.6. Uwaga: za zerwanie sejmu przed ustawą z oporem ≥ 12 zrywacz dostaje +1 Estymy, a za inne traci 1.',
+      'Ustawy z wysokim torem dają dużo punktów, ale z wysokim oporem trudno je przegłosować. Pod każdą kartą widzisz, ilu posłów magnatów musisz przekupić. Masz na epokę 2 sejmy, więc niewybrana ustawa może poczekać na drugi. Przyjęta działa od następnego sejmu, więc łańcuchy planuj z wyprzedzeniem: III.3 obniża opór III.5, a I.1 i III.5 obniżają opór III.6. Upadłą ustawę możesz zgłosić ponownie, ale tylko jedną naraz, dopóki są nowe. Uwaga: za zerwanie sejmu przed ustawą z oporem ≥ 12 zrywacz dostaje +1 Estymy, a za inne traci 1.',
     offers:
       'Kupujesz głosy. Nie musisz przekupić wszystkich: wystarczy tylu magnatów, by ich posłowie przeważyli („Rachunek głosów” poniżej). Najdrożej jest w pierwszym sejmie epoki, gdy magnaci mogą jeszcze wziąć premię za blokadę. Liderowi Estymy dawaj mało: każdy dukat (4 d = 1) i każde nadanie z Estymą podnosi jego wynik. Nie trzymaj nadań w ręce, ale chorągwie z nich oddajesz ze swoich.',
     plague: 'Chorągiew kosztuje 2 dukaty, więc zapłata się opłaca, o ile wojsko jest Ci jeszcze potrzebne.',

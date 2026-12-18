@@ -71,8 +71,15 @@ export function militaryTitlesActive(s: GameState): boolean {
   return !directiveFlag(s, 'disableMilitaryTitles');
 }
 
-export function failedLawDeputies(s: GameState): number {
-  return Math.max(1, ...s.directives.map((l) => l.directive.failedLawDeputies ?? 1));
+/** A law that failed or was vetoed earlier in this era (one taken off by the marshal's staff does not count). */
+export function isReturning(s: GameState, law: LawCard): boolean {
+  return s.returningLawIds.includes(law.id);
+}
+
+/** At most one returning law may be proposed, unless no new law is left among the options. */
+export function agendaAllowed(s: GameState, laws: LawCard[]): boolean {
+  const fresh = s.agendaOptions.some((l) => !isReturning(s, l) && !laws.includes(l));
+  return laws.filter((l) => isReturning(s, l)).length <= 1 || !fresh;
 }
 
 /** Ducats owed for the visible army at the end of eras I and II. */
@@ -94,7 +101,7 @@ export function lawAvailable(s: GameState, law: LawCard): boolean {
 export function effectiveResistance(s: GameState, law: LawCard): number {
   let r = law.resistance + (s.envoy?.resistanceMod ?? 0) + directiveSum(s, 'resistanceMod');
   if (law.tag === 'military') r += s.envoy?.militaryResistanceMod ?? 0;
-  if (law.chain && lawPassed(s, law.chain.ifPassed)) r += law.chain.resistance;
+  for (const c of law.chain ?? []) if (lawPassed(s, c.ifPassed)) r += c.resistance;
   return Math.max(0, Math.min(r, s.pool));
 }
 

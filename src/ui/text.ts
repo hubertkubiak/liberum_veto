@@ -52,7 +52,7 @@ export const PHASE_HELP: Record<Phase, string> = {
     'Król bierze z banku 4 dukaty, przy 4 graczach 6 (plus dyrektywy), a magnaci dochód z dzierżaw i starostw. Odkrywa się poselstwo — wizyta obcego dworu albo wydarzenie, które zmienia jedną zasadę tylko w tym sejmie.',
   plague: 'Każdy gracz płaci 2 dukaty albo rozpuszcza 1 chorągiew. Kto nie ma wyboru, traci to, co ma.',
   agenda:
-    'Ustawy bieżącej epoki leżą odkryte. Król wybiera 2 dowolne nierozpatrzone i ustala kolejność głosowania. Upadłą albo zerwaną może zaproponować ponownie w kolejnym sejmie tej epoki. Każda ustawa ma opór (posłowie z puli przeciw), punkty toru, skutek natychmiastowy i trwałą dyrektywę.',
+    'Ustawy bieżącej epoki leżą odkryte. Król wybiera 2 dowolne nierozpatrzone i ustala kolejność głosowania. Upadłą albo zerwaną może zaproponować ponownie w kolejnym sejmie tej epoki, ale najwyżej jedną, dopóki są nowe. Każda ustawa ma opór (posłowie z puli przeciw), punkty toru, skutek natychmiastowy i trwałą dyrektywę.',
   marshal:
     'Posiadacz laski marszałkowskiej może raz na sejm zdjąć z obrad jedną ustawę. Wraca ona między nierozpatrzone ustawy epoki, a w drugim sejmie epoki odpada z gry.',
   draft1:

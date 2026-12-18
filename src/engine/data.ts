@@ -100,7 +100,7 @@ export const LAWS: LawCard[] = [
     immediateText: 'Król bierze z banku 3 chorągwie',
     directiveText: 'Znosi limit chorągwi króla z ustawy I.3',
     immediate: { kingBanners: 3 }, directive: { removeKingMusterCap: true },
-    chain: { ifPassed: 'I.3', resistance: -3 }, art: 'army',
+    chain: [{ ifPassed: 'I.3', resistance: -3 }], art: 'army',
   },
   {
     id: 'I5', code: 'I.5', era: 1, name: 'Pogłówne generalne', tag: 'tax', resistance: 7, track: 2,
@@ -124,7 +124,7 @@ export const LAWS: LawCard[] = [
     art: 'customs',
   },
   {
-    id: 'II3', code: 'II.3', era: 2, year: 1765, name: 'Szkoła Rycerska', tag: 'military', resistance: 3, track: 1,
+    id: 'II3', code: 'II.3', era: 2, year: 1765, name: 'Szkoła Rycerska', tag: 'military', resistance: 3, track: 2,
     immediateText: '—',
     directiveText: 'Król ma +2 siły w zamachu i w obronie przed rokoszem',
     immediate: {}, directive: { kingConflictStrength: 2 },
@@ -156,14 +156,14 @@ export const LAWS: LawCard[] = [
     immediateText: 'Król bierze z banku 5 chorągwi',
     directiveText: '—',
     immediate: { kingBanners: 5 }, directive: {},
-    chain: { ifPassed: 'II.1', resistance: -3 }, art: 'army',
+    chain: [{ ifPassed: 'II.1', resistance: -3 }], art: 'army',
   },
   {
     id: 'III2', code: 'III.2', era: 3, year: 1789, name: 'Ofiara dziesiątego grosza', tag: 'tax', resistance: 10, track: 3,
     immediateText: 'Każdy magnat płaci do skarbu króla 1 dukat za każde pełne 5 posłów',
     directiveText: '—',
     immediate: { magnatesPayKingPerFullDeputies: { per: 5, ducats: 1 } }, directive: {},
-    chain: { ifPassed: 'II.2', resistance: -3 }, art: 'tithe',
+    chain: [{ ifPassed: 'II.2', resistance: -3 }], art: 'tithe',
   },
   {
     id: 'III3', code: 'III.3', era: 3, year: 1791, name: 'Prawo o sejmikach', resistance: 9, track: 3,
@@ -173,25 +173,18 @@ export const LAWS: LawCard[] = [
     art: 'sejmiki',
   },
   {
-    id: 'III4', code: 'III.4', era: 3, year: 1791, name: 'Prawo o miastach', resistance: 6, track: 2,
-    immediateText: '—',
-    directiveText: 'Upadła ustawa daje królowi 2 posłów z puli zamiast 1',
-    immediate: {}, directive: { failedLawDeputies: 2 },
-    art: 'cities',
-  },
-  {
     id: 'III5', code: 'III.5', era: 3, year: 1791, name: 'Zniesienie liberum veto', resistance: 14, track: 5,
     immediateText: '—',
     directiveText: 'Weto znika: sejmu nie można już zerwać',
     immediate: {}, directive: { vetoAbolished: true },
-    chain: { ifPassed: 'III.3', resistance: -4 }, art: 'constitution',
+    chain: [{ ifPassed: 'III.3', resistance: -4 }], art: 'constitution',
   },
   {
     id: 'III6', code: 'III.6', era: 3, year: 1791, name: 'Dziedziczność tronu', resistance: 16, track: 5,
     immediateText: '—',
     directiveText: 'Król ma +4 siły w zamachu i w obronie przed rokoszem',
     immediate: {}, directive: { kingConflictStrength: 4 },
-    chain: { ifPassed: 'I.1', resistance: -4 }, requires: 'III.5', art: 'succession',
+    chain: [{ ifPassed: 'I.1', resistance: -4 }, { ifPassed: 'III.5', resistance: -4 }], art: 'succession',
   },
 ];
 

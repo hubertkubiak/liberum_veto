@@ -25,7 +25,6 @@ export interface LawDirective {
   disableMilitaryTitles?: boolean;
   magnatesPayKingPerSejm?: number;
   extraGrantsPerSejm?: number;
-  failedLawDeputies?: number;
   vetoAbolished?: boolean;
   resistanceMod?: number;
 }
@@ -44,8 +43,8 @@ export interface LawCard {
   directiveText: string;
   immediate: LawImmediate;
   directive: LawDirective;
-  /** Resistance change once the named law has been passed. */
-  chain?: { ifPassed: string; resistance: number };
+  /** Resistance changes, each applied once its named law has been passed (they add up). */
+  chain?: { ifPassed: string; resistance: number }[];
   /** Code of a law that must be passed before this one can be put on the agenda. */
   requires?: string;
   art: string;
@@ -294,6 +293,8 @@ export interface GameState {
   pending: Partial<Record<Role, Decision>>;
   /** Laws of each era not on the agenda, passed or dropped yet; everybody sees them. */
   lawsLeft: Record<Era, LawCard[]>;
+  /** Laws of this era that failed or were vetoed and came back among the unconsidered ones. */
+  returningLawIds: string[];
   grantDeck: GrantCard[];
   benefitDeck: BenefitCard[];
   envoyDeck: EnvoyCard[];

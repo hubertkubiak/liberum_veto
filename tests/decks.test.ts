@@ -8,8 +8,8 @@ const doc = JSON.parse(raw);
 const TAG: Record<string, string | undefined> = { military: 'military', tax: 'tax', constitutional: undefined };
 
 describe('decks match docs/komponenty.json', () => {
-  it('has 17 laws (5/6/6) with the printed values and effects', () => {
-    expect([1, 2, 3].map((e) => LAWS.filter((l) => l.era === e).length)).toEqual([5, 6, 6]);
+  it('has 16 laws (5/6/5) with the printed values and effects', () => {
+    expect([1, 2, 3].map((e) => LAWS.filter((l) => l.era === e).length)).toEqual([5, 6, 5]);
     for (const d of doc.laws) {
       const l = LAWS.find((x) => x.code === d.code)!;
       expect({ ...l, chain: l.chain ?? null, requires: l.requires ?? null }).toMatchObject({

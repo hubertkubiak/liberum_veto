@@ -3,6 +3,7 @@ import { conflictCtx } from '../engine/game';
 import { hashSeed, makeRand } from '../engine/rng';
 import {
   activeHouses,
+  agendaAllowed,
   attackChance,
   blockedLaw,
   cardBanners,
@@ -18,6 +19,7 @@ import {
   publicEsteem,
   sejmBroken,
   strength,
+  trackPerSuccessfulSejm,
   upkeep,
   vetoBanned,
   vetoCost,
@@ -143,9 +145,23 @@ function futureValue(s: GameState, law: LawCard): number {
   const left = SEJMS - s.sejm;
   if (!left) return 0;
   const later = LAWS.filter((l) => l.era > s.era || (l.era === s.era && s.sejm % 2 === 1 && l.code !== law.code));
-  const chains = later.filter((l) => l.chain?.ifPassed === law.code).length * 0.8;
+  const chains = later.filter((l) => l.chain?.some((c) => c.ifPassed === law.code)).length * 0.8;
   const unlocks = later.filter((l) => l.requires === law.code).length * 1.2;
   return chains + unlocks + (law.directive.vetoAbolished ? 1.5 : 0) + ((law.directive.resistanceMod ?? 0) / -2) * 0.4 * left;
+}
+
+/** Ducats and Esteem a law brings the king, in Esteem (4 ducats = 1); laws work from the next sejm on. */
+function moneyValue(s: GameState, law: LawCard): number {
+  const left = SEJMS - s.sejm;
+  const n = activeHouses(s).length;
+  const { immediate: i, directive: d } = law;
+  const ducats =
+    (i.kingDucats ?? 0) +
+    (i.magnatesPayKing ?? 0) * n +
+    (i.magnatesPayKingPerFullDeputies ? 3 * n : 0) +
+    ((d.kingIncomePerSejm ?? 0) + (d.magnatesPayKingPerSejm ?? 0) * n) * left;
+  // Every magnate voting against I.1 takes an Esteem token, so the law also costs the king points.
+  return ducats / DUCATS_PER_ESTEEM - (i.esteemForAgainstVoters ? 0.25 * n : 0);
 }
 
 /**
@@ -157,11 +173,14 @@ function kingAgenda(s: GameState, r: () => number): Decision {
   const scored = s.agendaOptions.map((l, i) => {
     const chance = passChance(s, l);
     const army = (l.immediate.kingBanners ?? 0) * 0.15 + (l.directive.kingConflictStrength ?? 0) * 0.1;
-    return { l, i, chance, v: (l.track + 1 + army + futureValue(s, l)) * (0.35 + chance) + r() * 0.5 };
+    const value = l.track + trackPerSuccessfulSejm(s) + army + moneyValue(s, l) + futureValue(s, l);
+    return { l, i, chance, v: value * (0.35 + chance) + r() * 0.5 };
   });
   let best = { v: -Infinity, laws: scored.slice(0, 2) };
   scored.forEach((a, i) => {
     for (const b of scored.slice(i + 1)) {
+      // At most one failed law may come back while a new one is left.
+      if (!agendaAllowed(s, [a.l, b.l])) continue;
       const safe = vetoBanned({ ...s, agenda: [a.l, b.l] });
       const praise = [a, b].filter((x) => x.l.resistance >= IMPORTANT_RESISTANCE).length;
       const v = (a.v + b.v) * (safe ? 1.3 : 1) - (safe || !cheapVeto ? 0 : praise * 2.4);

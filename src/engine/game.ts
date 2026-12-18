@@ -27,8 +27,8 @@ import {
   countBallot,
   ducatsOf,
   effectiveResistance,
-  failedLawDeputies,
   grantsToDraw,
+  agendaAllowed,
   lawAvailable,
   isCourtier,
   kingIncome,
@@ -158,6 +158,7 @@ export function createGame(opts: GameOptions): GameState {
     waitingFor: [],
     pending: {},
     lawsLeft: { 1: eraLaws(1), 2: eraLaws(2), 3: eraLaws(3) },
+    returningLawIds: [],
     grantDeck,
     benefitDeck: [],
     envoyDeck: shuffle(ENVOYS, r),
@@ -513,8 +514,14 @@ function decision<K extends Decision['kind']>(s: GameState, r: Role, kind: K) {
 
 function resolveAgenda(s: GameState) {
   const opts = s.agendaOptions;
-  const wanted = (decision(s, 'king', 'agenda')?.keep ?? []).map((i) => opts[i]).filter(Boolean);
-  s.agenda = [...new Set([...wanted, ...opts])].slice(0, 2);
+  const wanted = [...new Set((decision(s, 'king', 'agenda')?.keep ?? []).map((i) => opts[i]).filter(Boolean))];
+  // Fill up with the most valuable law, but propose a second returning law only when no new one is left.
+  const byValue = [...opts].sort((a, b) => b.track - a.track);
+  const agenda: LawCard[] = [];
+  for (const l of [...wanted, ...byValue]) {
+    if (agenda.length < 2 && !agenda.includes(l) && agendaAllowed(s, [...agenda, l])) agenda.push(l);
+  }
+  s.agenda = agenda;
   const chosen = new Set(s.agenda.map((l) => l.id));
   s.lawsLeft[s.era] = s.lawsLeft[s.era].filter((l) => !chosen.has(l.id));
   log(s, `Propozycje od tronu: ${s.agenda.map((l) => `${l.code} ${l.name} (opór ${effectiveResistance(s, l)}, tor +${l.track})`).join(' oraz ')}.`, 'info', 'king');
@@ -694,7 +701,7 @@ function settleBroken(s: GameState) {
     log(s, `${HOUSES[h].name}: ${paid}, posłowie do puli: ${back}, ${why}.`, 'info', h);
   }
   s.vetoesThisEra += 1;
-  const took = takeFromPool(s, s.agenda.length * failedLawDeputies(s));
+  const took = takeFromPool(s, s.agenda.length);
   s.king.deputies += took;
   log(s, `Zerwane ustawy przepadają, król bierze z puli posłów: ${took}. Oferty wracają do króla.`, 'info', 'king');
   for (const h of activeHouses(s)) {
@@ -729,7 +736,7 @@ function settle(s: GameState) {
     // 2. failed laws
     const failed = s.ballots.filter((b) => !b.passed).length;
     if (failed) {
-      const took = takeFromPool(s, failed * failedLawDeputies(s));
+      const took = takeFromPool(s, failed);
       s.king.deputies += took;
       log(s, `Upadłe ustawy zniechęcają drobną szlachtę: król bierze z puli posłów: ${took}.`, 'info', 'king');
     }
@@ -794,7 +801,9 @@ function settle(s: GameState) {
       log(s, `Kara za czek bez pokrycia: król traci ${lose} pól toru.`, 'drama', 'king');
     }
   }
-  returnLaws(s, s.agenda.filter((l) => !s.directives.includes(l)));
+  const back = s.agenda.filter((l) => !s.directives.includes(l));
+  s.returningLawIds.push(...back.map((l) => l.id));
+  returnLaws(s, back);
   // 6. court party thresholds
   for (const t of COURT_THRESHOLDS) {
     if (s.king.deputies >= t && !s.king.thresholdsReached.includes(t)) {
@@ -1046,6 +1055,7 @@ function afterSejm(s: GameState) {
 function endEra(s: GameState) {
   log(s, `Koniec epoki ${roman(s.era)}: żołd dla wojska, przepadają karty z ręki i nierozpatrzone ustawy.`, 'phase');
   s.lawsLeft[s.era] = [];
+  s.returningLawIds = [];
   const kUp = upkeep('king', s.king.banners);
   if (s.king.ducats >= kUp) s.king.ducats -= kUp;
   else {

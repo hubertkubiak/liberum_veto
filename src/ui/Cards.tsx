@@ -88,11 +88,11 @@ export function LawCardView({ law, resistance, ...c }: Common & { law: LawCard; 
             <b>Dyrektywa:</b> {law.directiveText}
           </p>
         )}
-        {law.chain && (
-          <p>
-            <b>Łańcuch:</b> opór {minus(law.chain.resistance)} po przyjęciu {law.chain.ifPassed}
+        {law.chain?.map((c) => (
+          <p key={c.ifPassed}>
+            <b>Łańcuch:</b> opór {minus(c.resistance)} po przyjęciu {c.ifPassed}
           </p>
-        )}
+        ))}
         {law.requires && (
           <p>
             <b>Wymaga:</b> {law.requires}

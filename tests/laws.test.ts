@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { effectiveResistance } from '../src/engine/rules';
-import type { HouseId } from '../src/engine/types';
-import { all, grant, holdSejm, law, newGame, step, totalDeputies, until } from './helpers';
+import { grant, holdSejm, law, newGame, step, totalDeputies, until } from './helpers';
 
 describe('agenda', () => {
   it('lets the king propose any unconsidered law of the era, also the last one in the second sejm', () => {
@@ -14,24 +13,40 @@ describe('agenda', () => {
     expect(s.lawsLeft[2].map((l) => l.code)).toEqual(['II.2', 'II.3', 'II.4', 'II.5']);
   });
 
-  it('opens III.6 in sejm 6 once III.5 passed in sejm 5', () => {
-    const optionsAfter = (against: Partial<Record<HouseId, number[]>>) => {
-      const start = newGame();
-      Object.assign(start, { sejm: 5, era: 3 });
-      start.lawsLeft[3] = start.lawsLeft[3].filter((l) => l.code !== 'III.4' && l.code !== 'III.5');
-      const s = until(holdSejm(start, { laws: ['III.4', 'III.5'], against }), 'agenda', (g) => all(g, { kind: 'declare', declare: false }));
-      expect(s.sejm).toBe(6);
-      return s.agendaOptions.map((l) => l.code);
-    };
-    expect(optionsAfter({})).toEqual(['III.1', 'III.2', 'III.3', 'III.6']);
-    expect(optionsAfter({ radziwill: [1], potocki: [1], czartoryski: [1] })).toEqual(['III.1', 'III.2', 'III.3', 'III.5']);
+  /** Sejm 2 at the agenda step after I.1 and I.2 failed in sejm 1. */
+  const secondSejm = () => {
+    const blocked = holdSejm(newGame(), { laws: ['I.1', 'I.2'], against: { radziwill: [0, 1], potocki: [0, 1], czartoryski: [0, 1] } });
+    return until(blocked, 'agenda');
+  };
+  const pick = (s: ReturnType<typeof secondSejm>, codes: string[]) =>
+    step(s, { king: { kind: 'agenda', keep: codes.map((c) => s.agendaOptions.findIndex((l) => l.code === c)) } }).agenda.map((l) => l.code);
+
+  it('allows at most one returning law while a new one is left', () => {
+    const s = secondSejm();
+    expect(s.sejm).toBe(2);
+    expect(s.returningLawIds).toEqual(['I1', 'I2']);
+    expect(pick(s, ['I.1', 'I.2'])).toEqual(['I.1', 'I.4']);
+    expect(pick(s, ['I.2', 'I.5'])).toEqual(['I.2', 'I.5']);
+    const noNew = structuredClone(s);
+    noNew.agendaOptions = noNew.agendaOptions.filter((l) => noNew.returningLawIds.includes(l.id));
+    noNew.lawsLeft[1] = [...noNew.agendaOptions];
+    expect(pick(noNew, ['I.2', 'I.1'])).toEqual(['I.2', 'I.1']);
+  });
+
+  it('lets the king propose III.6 without III.5 and makes it cheaper after I.1 and III.5', () => {
+    const s = newGame();
+    Object.assign(s, { sejm: 5, era: 3 });
+    expect(until(s, 'agenda').agendaOptions.map((l) => l.code)).toEqual(['III.1', 'III.2', 'III.3', 'III.5', 'III.6']);
+    expect(effectiveResistance(s, law('III.6'))).toBe(16);
+    s.directives = [law('I.1'), law('III.5')];
+    expect(effectiveResistance(s, law('III.6'))).toBe(8);
   });
 
   it('refuses a law with an unmet requirement', () => {
     let s = newGame();
-    s.lawsLeft[1] = [law('III.6'), law('I.2'), law('I.3')];
+    s.lawsLeft[1] = [{ ...law('I.2'), requires: 'I.1' }, law('I.3'), law('I.4')];
     s = until(s, 'agenda');
-    expect(s.agendaOptions.map((l) => l.code)).toEqual(['I.2', 'I.3']);
+    expect(s.agendaOptions.map((l) => l.code)).toEqual(['I.3', 'I.4']);
   });
 });
 
@@ -107,8 +122,9 @@ describe("marshal's staff", () => {
     return step(s, { potocki: { kind: 'marshal', removeId: 'I1' }, lubomirski: { kind: 'marshal', removeId: 'I2' } });
   }
 
-  it('removes one law per sejm, the holder closest to the king first', () => {
+  it('removes one law per sejm, the holder closest to the king first, and does not make it a returning law', () => {
     const s = withStaffs(1);
+    expect(s.returningLawIds).toEqual([]);
     expect(s.agenda.map((l) => l.code)).toEqual(['I.2']);
     expect(s.lawsLeft[1].map((l) => l.code)).toEqual(['I.1', 'I.3', 'I.4', 'I.5']);
   });

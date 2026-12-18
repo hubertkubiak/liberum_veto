@@ -5,6 +5,7 @@ import { CHECK_VALUES, HOUSES, KING_UPKEEP_PER, MAGNATE_UPKEEP_PER } from '../en
 import { bestBenefit, conflictCtx, roleName } from '../engine/game';
 import {
   activeHouses,
+  agendaAllowed,
   attackChance,
   bannersAutoCommitted,
   bannersOf,
@@ -15,6 +16,7 @@ import {
   ducatsOf,
   effectiveResistance,
   isCourtier,
+  isReturning,
   lawAvailable,
   mag,
   magnateScore,
@@ -181,13 +183,15 @@ function AgendaDecision({ s, act }: { s: GameState; act: (d: Decision) => void }
   const toggle = (i: number) => setSel((x) => (x.includes(i) ? x.filter((y) => y !== i) : x.length < 2 ? [...x, i] : [x[1], i]));
   const need = Math.min(2, s.agendaOptions.length);
   const locked = s.lawsLeft[s.era].filter((l) => !lawAvailable(s, l));
+  const allowed = agendaAllowed(s, sel.map((i) => s.agendaOptions[i]));
   return (
     <div className="decide">
-      <p className="help">Wybierz 2 dowolne ustawy tej epoki w kolejności głosowania. Niewybrane, upadłe i zerwane możesz zaproponować w kolejnym sejmie epoki. Opór uwzględnia poselstwo, dyrektywy i łańcuchy ustaw.</p>
+      <p className="help">Wybierz 2 dowolne ustawy tej epoki w kolejności głosowania. Ustawę upadłą albo zerwaną możesz zaproponować ponownie, ale najwyżej jedną naraz, dopóki są nowe. Opór uwzględnia poselstwo, dyrektywy i łańcuchy ustaw.</p>
       <div className="choice-cards">
         {s.agendaOptions.map((l, i) => (
           <div key={l.id} className="agenda-pick">
             <LawCardView law={l} size="md" resistance={effectiveResistance(s, l)} selected={sel.includes(i)} onClick={() => toggle(i)} />
+            {isReturning(s, l) && <span className="support">powraca po upadku albo zerwaniu</span>}
             {sel.includes(i) && <span className="support ok">głosowanie nr {sel.indexOf(i) + 1}</span>}
             <SupportLine s={s} law={l} />
           </div>
@@ -199,7 +203,8 @@ function AgendaDecision({ s, act }: { s: GameState; act: (d: Decision) => void }
           </div>
         ))}
       </div>
-      <button className="btn btn-primary" disabled={sel.length !== need} onClick={() => act({ kind: 'agenda', keep: sel })}>
+      {!allowed && <p className="warn">Dopóki są nowe ustawy, możesz ponownie zaproponować tylko jedną z powracających.</p>}
+      <button className="btn btn-primary" disabled={sel.length !== need || !allowed} onClick={() => act({ kind: 'agenda', keep: sel })}>
         Wyłóż na obrady
       </button>
     </div>
