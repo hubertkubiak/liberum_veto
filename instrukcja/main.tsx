@@ -251,7 +251,7 @@ function Rulebook() {
         <div>
           <h1>Liberum veto</h1>
           <p>Jeden gracz jest królem i chce wzmocnić władzę. Pozostali to magnaci: razem bronią złotej wolności, ale każdy gra o własne zwycięstwo.</p>
-          <p>4–5 osób · ok. 90–120 min · 6 sejmów w 3 epokach · zasady 0.4.3</p>
+          <p>4–5 osób · ok. 90–120 min · 6 sejmów w 3 epokach · zasady 0.4.4</p>
         </div>
       </header>
       <nav className="toc">
@@ -441,7 +441,7 @@ function Rulebook() {
         </div>
         <i>→</i>
         <div>
-          <b>Epoka III: Sejm Wielki</b>sejmy 5 i 6, ustawy III.1–III.6
+          <b>Epoka III: Sejm Wielki</b>sejmy 5 i 6, 5 ustaw III
         </div>
       </div>
       <table>
@@ -496,7 +496,7 @@ function Rulebook() {
       <Step n={2} title="Porządek obrad" who="król">
         <p>
           Król wybiera <b>2 dowolne</b> nierozpatrzone ustawy bieżącej epoki i ustala, nad którą głosuje się najpierw. Ustawę odrzuconą albo zerwaną może
-          zaproponować ponownie w następnym sejmie tej epoki. Ustawy z niespełnionym wymaganiem nie można wybrać.
+          zaproponować ponownie w następnym sejmie tej epoki, ale <b>najwyżej jedną</b>: druga musi być nowa, chyba że nowych już nie ma.
         </p>
         <div className="cards">
           <LawCardView law={law('I.2')} size="sm" />
@@ -1021,8 +1021,8 @@ function Rulebook() {
       </table>
 
       <Chapter n={10} />
-      <h3>Ustawy (17)</h3>
-      <p className="soft">W: wojskowa, S: skarbowa, U: ustrojowa. Ustawa III.6 wymaga wcześniej przyjętej III.5.</p>
+      <h3>Ustawy (16)</h3>
+      <p className="soft">W: wojskowa, S: skarbowa, U: ustrojowa. Łańcuchy sumują się: po I.1 i III.5 opór III.6 to 8.</p>
       <table>
         <thead>
           <tr>
@@ -1048,7 +1048,7 @@ function Rulebook() {
               <td className="num">+{l.track}</td>
               <td>{l.immediateText}</td>
               <td>{l.directiveText}</td>
-              <td>{l.chain ? `${minus(l.chain.resistance)} po ${l.chain.ifPassed}` : '—'}</td>
+              <td>{l.chain?.map((c) => `${minus(c.resistance)} po ${c.ifPassed}`).join(', ') || '—'}</td>
             </tr>
           ))}
         </tbody>
